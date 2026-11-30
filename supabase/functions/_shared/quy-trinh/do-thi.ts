@@ -35,7 +35,7 @@ export const TEN_PHUONG_AN: Record<PhuongAn, string> = { nguoi: 'Người làm',
  * Công cụ agent chạy THẬT được trong workflow hôm nay (có bộ thực thi ở `quy-trinh/thuc-thi.ts`). Ngoài danh sách →
  * "cần kết nối" — kể cả khi MIMI có trang làm việc đó, nếu workflow chưa gọi được thì không giả vờ là tự động.
  */
-export const CONG_CU_CO_SAN = ['doc_sao_ke', 'phan_loai_tien_vao', 'hang_duyet', 'lich_thue', 'kiem_to_khai', 'soan_van_ban'] as const;
+export const CONG_CU_CO_SAN = ['doc_sao_ke', 'phan_loai_tien_vao', 'hang_duyet', 'lich_thue', 'kiem_to_khai', 'soan_van_ban', 'hoa_don', 'doi_soat_sao_ke', 'quet_bat_thuong', 'tim_tra_trung'] as const;
 const CO_SAN = new Set<string>(CONG_CU_CO_SAN);
 
 export interface Nut {
@@ -347,7 +347,7 @@ export const MAU: Record<LinhVuc, { tieu_de: string; do_thi: DoThi }> = {
       nut: [
         n('bat_dau', 'kich_hoat', 'Có hoá đơn cần trả', 'Hoá đơn đầu vào tới hạn hoặc được gửi lên', 'doc', null, false),
         n('doc_hd', 'agent', 'Đọc hoá đơn', 'Trích số tiền, người nhận, số tài khoản, hạn trả', 'doc', 'doc_chung_tu'),
-        n('kiem_nhan', 'agent', 'Kiểm người nhận', 'So số tài khoản với các lần trả trước: đổi tài khoản, người nhận lạ', 'de_xuat', 'doi_soat_sao_ke'),
+        n('kiem_nhan', 'agent', 'Kiểm người nhận', 'So số tài khoản với các lần trả trước: đổi tài khoản, người nhận lạ', 'de_xuat', 'quet_bat_thuong'),
         n('lenh_chi', 'agent', 'Soạn lệnh chi VietQR', 'Mã QR đúng số tiền và nội dung — chưa chuyển', 'de_xuat', 'soan_lenh_chi_vietqr'),
         n('chuyen', 'nguoi', 'Chuyển tiền', 'Người có quyền quét mã trên app ngân hàng — MIMI không chuyển tiền', 'chuyen_tien', null, false),
         n('doi_soat', 'agent', 'Đối soát sao kê', 'Khớp khoản đã chi với lệnh, đánh dấu hoá đơn đã trả', 'ghi', 'doi_soat_sao_ke'),
@@ -361,7 +361,7 @@ export const MAU: Record<LinhVuc, { tieu_de: string; do_thi: DoThi }> = {
       nut: [
         n('bat_dau', 'kich_hoat', 'Có yêu cầu đổi tài khoản nhận', 'Email / tin nhắn báo đối tác đổi số tài khoản', 'doc', null, false),
         n('doc_yc', 'agent', 'Đọc yêu cầu', 'Trích tên đối tác, số tài khoản mới, kênh gửi', 'doc', 'doc_chung_tu'),
-        n('so_lich_su', 'agent', 'So với lịch sử trả tiền', 'Tài khoản mới có từng nhận tiền chưa, tên chủ có khớp không', 'de_xuat', 'doi_soat_sao_ke'),
+        n('so_lich_su', 'agent', 'So với lịch sử trả tiền', 'Tài khoản mới có từng nhận tiền chưa, tên chủ có khớp không', 'de_xuat', 'quet_bat_thuong'),
         n('xac_minh', 'nguoi', 'Gọi xác minh qua số cũ', 'Gọi đối tác bằng số điện thoại đã lưu từ trước, không dùng số trong email', 'doc', null, false),
         n('cap_nhat', 'agent', 'Cập nhật danh bạ người nhận', 'Ghi tài khoản mới đã xác minh, khoá tài khoản cũ', 'ghi', 'thong_bao_trong_app'),
         n('bao_doi', 'agent', 'Báo cả đội', 'Thông báo ai được phép chuyển tới tài khoản mới', 'gui_ra_ngoai', 'thong_bao_trong_app'),

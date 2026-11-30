@@ -12,6 +12,7 @@ import { cauDung, cauSua, docKetQuaDung, docKetQuaSua, LOI_NHAC_DUNG, LOI_NHAC_S
 import { diTiep, hieuSuat, lanChayMoi, nguoiXuLy, trangThai, type LanChay, type ThucThi } from './chay.ts';
 import { apThaoTac, docThaoTac } from './sua-tay.ts';
 import { chonMau, THU_VIEN } from './thu-vien.ts';
+import { dungTuDoan } from './dung-tu-doan.ts';
 import { goiYDieuChinh } from './goi-y.ts';
 import { ketThuc, sauBuoc, sauNguoi, type DongNghiep } from './dong-nghiep.ts';
 import { docKetNoi, luuKetNoi, type KetNoi } from './ket-noi.ts';
@@ -78,13 +79,20 @@ export async function taoQuyTrinh(db: Db, userId: string, d: { company_id?: unkn
   let nguon: 'ai' | 'mau' = 'mau';
   let cong = '';
   const goiY = mauChon ?? chonMau(cau);
+  let lyDoKhongAi = hoi ? '' : 'chưa có mô hình AI cho công ty này';
   if (!mauChon && hoi) {
     try {
       // Mẫu gần nhất trong thư viện làm ví dụ cho mô hình → workflow đa dạng nhưng vẫn theo chu trình chuẩn.
       const r = await hoi(`${LOI_NHAC_DUNG}\n\n${kienThucChoLoiNhac(goiY?.linh_vuc ?? nhanLinhVuc(cau))}`, cauDung(cau) + (goiY ? `\nMẫu tham khảo gần nhất (${goiY.khung}): ${JSON.stringify(goiY.do_thi)}` : ''));
       kq = docKetQuaDung(r.text);
       if (kq) { nguon = 'ai'; cong = r.cong; }
-    } catch { kq = null; }
+    } catch (e) { kq = null; lyDoKhongAi = e instanceof Error ? e.message.slice(0, 80) : 'mô hình không trả lời'; }
+    if (!kq && !lyDoKhongAi) lyDoKhongAi = 'mô hình trả sai khuôn';
+  }
+  let phu: string[] = [];
+  if (!kq && !mauChon) {
+    const g = dungTuDoan(cau);
+    if (g) { kq = { tieu_de: g.tieu_de, linh_vuc: g.linh_vuc, do_thi: g.do_thi }; phu = g.phu; }
   }
   if (!kq) {
     const lv = goiY?.linh_vuc ?? nhanLinhVuc(cau);
@@ -97,7 +105,7 @@ export async function taoQuyTrinh(db: Db, userId: string, d: { company_id?: unkn
   if (error) throw new Error(`Không tạo được workflow: ${error.message}`);
   await ghiTin(db, data, 'nguoi', cau);
   await ghiTin(db, data, 'mimi',
-    `${nguon === 'ai' ? `Đã dựng bằng AI (${cong})` : `Đã dựng từ thư viện${goiY ? ` — ${goiY.khung}` : ''}`} · ${TEN_LINH_VUC[kq.linh_vuc]} · ` +
+    `${nguon === 'ai' ? `Đã dựng bằng AI (${cong})` : phu.length ? `Chưa dùng AI (${lyDoKhongAi}); đã ghép từ các bước có sẵn theo đúng việc bạn nêu: ${phu.join(', ')}` : `Đã dựng từ thư viện${goiY ? ` — ${goiY.khung}` : ''}${lyDoKhongAi ? ` (chưa dùng AI: ${lyDoKhongAi}; mẫu có thể chỉ phủ một phần việc, nhắn ở đây để thêm bước)` : ''}`} · ${TEN_LINH_VUC[kq.linh_vuc]} · ` +
     `${moTaDem(kq.do_thi, 'nguoi_ai')}. Bấm bước để chỉnh, hoặc nhắn ở đây.`);
   return String(data.id);
 }

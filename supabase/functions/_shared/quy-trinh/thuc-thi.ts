@@ -8,6 +8,7 @@ import type { DeXuat } from '../van-phong/hang-duyet.ts';
 import type { NutHien } from './do-thi.ts';
 import type { ThucThi } from './chay.ts';
 import { goiKetNoi, type KetNoi } from './ket-noi.ts';
+import { chayCongCuThat } from './cong-cu-that.ts';
 
 // deno-lint-ignore no-explicit-any
 type Db = any;
@@ -57,6 +58,11 @@ export function taoThucThi(db: Db, userId: string, companyId: string, cauGoc: st
         const m = t.moc_ke_tiep;
         return `Tờ khai ${t.ten_viec ?? 'kỳ tới'}: ${SAN_SANG[t.trang_thai] ?? t.trang_thai}${m ? `; mốc "${m.ten}" hạn ${m.han} (còn ${m.con_lai} ngày)` : ''}.`;
       }
+      case 'hoa_don':
+      case 'doi_soat_sao_ke':
+      case 'quet_bat_thuong':
+      case 'tim_tra_trung':
+        return await chayCongCuThat(n.cong_cu, db, companyId);
       case 'soan_van_ban': {
         if (!hoi) throw new Error('chưa có mô hình AI');
         const r = await hoi(
