@@ -18,10 +18,10 @@ Vì `chonCongMoHinh` chỉ trả MỘT cổng theo thứ tự ưu tiên (Stali �
 - (d) JSON sai khuôn: chưa từng xảy ra vì chưa có phản hồi nào để đọc.
 
 ## Sửa
-1. `cacCongMoHinh` (nha-cung-cap.ts): thử **tất cả** cổng có khoá, theo thứ tự OpenRouter → Lovable → Stali; `taoHoi` dùng danh sách này, trần mỗi lần 20 s.
+1. `cacCongMoHinh` (nha-cung-cap.ts): thử Lovable (nếu có khoá) rồi Stali; **bỏ OpenRouter theo quyết định của chủ sản phẩm**. Vì Stali 504 đúng ở trần 25 s, `taoHoi` cho mỗi cổng tới 50 s.
 2. Lỗi nói rõ từng cổng: "không cổng mô hình nào trả lời (bedrock 403, openrouter …, stali 504)" hiện trong tin của workflow (cả dựng lẫn sửa) — hết thất bại im lặng.
 3. Sửa bằng lời có đường dự phòng không cần AI (`sua-bang-luat.ts`): "bỏ bước …", "thêm bước …"; luật cứng vẫn do `apPhuongAn` (gửi ra ngoài luôn qua người duyệt).
 4. Mẫu thư viện chỉ phủ một phần: tin đầu liệt kê việc **không** được phủ.
 
 ## Chưa kiểm chứng được
-OpenRouter có trả lời trong 20 s với khoá hiện tại hay không: chưa thử gọi thật (cần deploy rồi tạo workflow bằng prompt và xem `lan_goi_mo_hinh`). Nếu OpenRouter cũng lỗi, tin trong workflow sẽ ghi mã lỗi từng cổng.
+Stali có trả lời trong 50 s hay không: chưa thử gọi thật (cần deploy rồi tạo workflow bằng prompt và xem `lan_goi_mo_hinh`). Bedrock vẫn 403 (khoá hết hạn). Nếu Stali vẫn lỗi thì dựng/sửa chạy bằng luật và tin trong workflow ghi mã lỗi từng cổng.

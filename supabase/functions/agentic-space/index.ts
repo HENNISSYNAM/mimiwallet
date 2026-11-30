@@ -44,11 +44,11 @@ type Db = any;
  * Không có cổng nào → undefined (người gọi rơi về mẫu / làm tay). Hết xu → ném lỗi (người gọi xử lý như không có mô hình).
  */
 function taoHoi(db: Db): (companyId: string) => HoiMoHinh | undefined {
-  // Mọi cổng có khoá (OpenRouter → Lovable → Stali), không chỉ cổng đầu: Stali 504 ở mọi lần gọi từ 22/11 (xem docs/NGUYEN_NHAN_DUNG_WORKFLOW_KHONG_AI.md).
+  // Cổng cho việc dựng/sửa workflow: Lovable (nếu có) rồi Stali; KHÔNG OpenRouter. Stali từng 504 đúng ở trần 25 s nên cho thời gian dài hơn
+  // (docs/NGUYEN_NHAN_DUNG_WORKFLOW_KHONG_AI.md). Không cổng nào trả lời thì dựng/sửa rơi về luật và nói rõ lý do.
   const dsCongMoHinh = cacCongMoHinh({
     stali: Deno.env.get("STALI_API_KEY"), moHinhStali: Deno.env.get("STALI_MODEL"),
     lovable: Deno.env.get("LOVABLE_API_KEY"),
-    openrouter: Deno.env.get("OPENROUTER_API_KEY"), moHinhOpenRouter: Deno.env.get("OPENROUTER_MODEL"),
   });
   const bedrock = chonBedrock({ khoa: Deno.env.get("BEDROCK_API_KEY"), vung: Deno.env.get("BEDROCK_REGION"), mo_hinh: Deno.env.get("BEDROCK_MODEL") });
   if (!bedrock && dsCongMoHinh.length === 0) return () => undefined;
@@ -67,7 +67,7 @@ function taoHoi(db: Db): (companyId: string) => HoiMoHinh | undefined {
       ...dsCongMoHinh.map((c) => ({ ten_hien_thi: `cổng ${c.ten}`, ncc: coDo(nhaCungCapCua(c), "phan_tich", ghi), mo_hinh: c.mo_hinh })),
     ];
     try {
-      const r = await goiCoDuPhong(dsCong, [{ vai: "he_thong", noi_dung: heThong }, { vai: "nguoi_dung", noi_dung: nguoiDung }], 20_000);
+      const r = await goiCoDuPhong(dsCong, [{ vai: "he_thong", noi_dung: heThong }, { vai: "nguoi_dung", noi_dung: nguoiDung }], 50_000);
       return { text: r.phan_hoi.noi_dung, cong: r.cong };
     } catch (e) {
       // Nói rõ TỪNG cổng đã thử và mã lỗi (ví dụ "openrouter 429, stali 504") thay vì chỉ lỗi của cổng cuối.

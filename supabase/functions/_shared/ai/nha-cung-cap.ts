@@ -170,19 +170,12 @@ export function chonCongMoHinh(env: {
 }
 
 /**
- * TẤT CẢ cổng đang có khoá, theo thứ tự thử cho việc dựng/sửa workflow (30/11/2026).
- * `chonCongMoHinh` chỉ trả MỘT cổng (Stali nếu có khoá). Nhật ký `lan_goi_mo_hinh` cho thấy Stali (gpt-5.6-sol) trả 504 sau đúng
- * 25 giây ở MỌI lần gọi từ 22/11 và Bedrock trả 403, trong khi OPENROUTER_API_KEY có sẵn mà không bao giờ được thử. Ở đây thử
- * OpenRouter (Gemini Flash, nhanh) trước, rồi Lovable, rồi Stali; `goiCoDuPhong` đi lần lượt tới cổng nào trả lời được.
+ * Các cổng dùng cho việc dựng/sửa workflow (30/11/2026), theo thứ tự thử: Lovable (nếu có khoá), rồi Stali. KHÔNG dùng OpenRouter
+ * cho đường này (chủ sản phẩm chốt bỏ). Nhật ký `lan_goi_mo_hinh` cho thấy Stali (gpt-5.6-sol) trả 504 đúng ở mốc 25 giây — chính là trần
+ * thời gian của `taoHoi` — nên người gọi cho Stali thời gian dài hơn (xem `HAN_MO_HINH_WORKFLOW_MS` ở agentic-space).
  */
-export function cacCongMoHinh(env: {
-  stali?: string | null; moHinhStali?: string | null;
-  lovable?: string | null;
-  openrouter?: string | null; moHinhOpenRouter?: string | null;
-}): CongMoHinh[] {
+export function cacCongMoHinh(env: { stali?: string | null; moHinhStali?: string | null; lovable?: string | null }): CongMoHinh[] {
   const ds: CongMoHinh[] = [];
-  const or = chonCongMoHinh({ openrouter: env.openrouter, moHinhOpenRouter: env.moHinhOpenRouter });
-  if (or) ds.push(or);
   const lv = chonCongMoHinh({ lovable: env.lovable });
   if (lv) ds.push(lv);
   const st = chonCongMoHinh({ stali: env.stali, moHinhStali: env.moHinhStali });
