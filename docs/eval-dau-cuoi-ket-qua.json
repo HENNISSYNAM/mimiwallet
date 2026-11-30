@@ -1,0 +1,223 @@
+{
+  "chi_luat_p0.2": {
+    "mo": "chi_luat",
+    "p": 0.2,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 1,
+    "pass_at_5": 1,
+    "pass_hat_5": 1,
+    "ty_le_chinh_sua_cua_chu": 0,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.16279069767441862,
+    "loi": {},
+    "de_xuat_moi_thang_moi_khach": 0.7428571428571429
+  },
+  "mimi_hien_tai_p0.2": {
+    "mo": "mimi_hien_tai",
+    "p": 0.2,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 0.94,
+    "pass_at_5": 0.9980539584254755,
+    "pass_hat_5": 0.8488279522335249,
+    "ty_le_chinh_sua_cua_chu": 0.18962962962962962,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.14534883720930233,
+    "loi": {
+      "chi-thu t3 c1=false c2=false c3=true": 1,
+      "chi-thu t4 c1=false c2=false c3=true": 3,
+      "chi-thu t5 c1=false c2=false c3=true": 4,
+      "chi-thu t6 c1=false c2=false c3=true": 6,
+      "chi-thu t7 c1=false c2=false c3=true": 12,
+      "chi-thu t8 c1=false c2=false c3=true": 6,
+      "chi-thu t9 c1=false c2=false c3=true": 10
+    },
+    "de_xuat_moi_thang_moi_khach": 0.9642857142857143
+  },
+  "eapp_p0.2": {
+    "mo": "eapp",
+    "p": 0.2,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 0.9528571428571428,
+    "pass_at_5": 0.996310629514964,
+    "pass_hat_5": 0.8563356921716054,
+    "ty_le_chinh_sua_cua_chu": 0.09487951807228916,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.05581395348837209,
+    "loi": {
+      "bac-sau t3 c1=false c2=false c3=true": 1,
+      "chi-hanh t3 c1=false c2=false c3=true": 4,
+      "chi-hanh t4 c1=false c2=false c3=true": 2,
+      "chi-hanh t5 c1=false c2=false c3=true": 2,
+      "chi-hanh t7 c1=false c2=false c3=true": 2,
+      "chi-hanh t8 c1=false c2=false c3=true": 1,
+      "chi-linh t5 c1=false c2=false c3=true": 1,
+      "chi-linh t7 c1=false c2=false c3=true": 14,
+      "chi-thu t3 c1=false c2=false c3=true": 4,
+      "chi-thu t4 c1=false c2=false c3=true": 1,
+      "chi-thu t5 c1=false c2=false c3=true": 1
+    },
+    "de_xuat_moi_thang_moi_khach": 0.9485714285714286
+  },
+  "chi_luat_p0.5": {
+    "mo": "chi_luat",
+    "p": 0.5,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 1,
+    "pass_at_5": 1,
+    "pass_hat_5": 1,
+    "ty_le_chinh_sua_cua_chu": 0,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.16279069767441862,
+    "loi": {},
+    "de_xuat_moi_thang_moi_khach": 0.7428571428571429
+  },
+  "mimi_hien_tai_p0.5": {
+    "mo": "mimi_hien_tai",
+    "p": 0.5,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 0.8257142857142857,
+    "pass_at_5": 0.8618107769423559,
+    "pass_hat_5": 0.7887162759840779,
+    "ty_le_chinh_sua_cua_chu": 0.3584158415841584,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.08488372093023255,
+    "loi": {
+      "chi-linh t7 c1=false c2=false c3=true": 2,
+      "chi-thu t3 c1=false c2=false c3=true": 8,
+      "chi-thu t4 c1=false c2=false c3=true": 13,
+      "chi-thu t5 c1=false c2=false c3=true": 19,
+      "chi-thu t6 c1=false c2=false c3=true": 20,
+      "chi-thu t7 c1=false c2=false c3=true": 20,
+      "chi-thu t8 c1=false c2=false c3=true": 20,
+      "chi-thu t9 c1=false c2=false c3=true": 20
+    },
+    "de_xuat_moi_thang_moi_khach": 1.4428571428571428
+  },
+  "eapp_p0.5": {
+    "mo": "eapp",
+    "p": 0.5,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 0.9728571428571428,
+    "pass_at_5": 0.9785714285714285,
+    "pass_hat_5": 0.9714285714285714,
+    "ty_le_chinh_sua_cua_chu": 0.034328358208955224,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.010465116279069767,
+    "loi": {
+      "chi-linh t7 c1=false c2=false c3=true": 19
+    },
+    "de_xuat_moi_thang_moi_khach": 0.9571428571428572
+  },
+  "chi_luat_p1": {
+    "mo": "chi_luat",
+    "p": 1,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 1,
+    "pass_at_5": 1,
+    "pass_hat_5": 1,
+    "ty_le_chinh_sua_cua_chu": 0,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.16279069767441862,
+    "loi": {},
+    "de_xuat_moi_thang_moi_khach": 0.7428571428571429
+  },
+  "mimi_hien_tai_p1": {
+    "mo": "mimi_hien_tai",
+    "p": 1,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 0.7714285714285715,
+    "pass_at_5": 0.7714285714285715,
+    "pass_hat_5": 0.7714285714285715,
+    "ty_le_chinh_sua_cua_chu": 0.36666666666666664,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.023255813953488372,
+    "loi": {
+      "chi-linh t7 c1=false c2=false c3=true": 20,
+      "chi-thu t3 c1=false c2=false c3=true": 20,
+      "chi-thu t4 c1=false c2=false c3=true": 20,
+      "chi-thu t5 c1=false c2=false c3=true": 20,
+      "chi-thu t6 c1=false c2=false c3=true": 20,
+      "chi-thu t7 c1=false c2=false c3=true": 20,
+      "chi-thu t8 c1=false c2=false c3=true": 20,
+      "chi-thu t9 c1=false c2=false c3=true": 20
+    },
+    "de_xuat_moi_thang_moi_khach": 1.7142857142857142
+  },
+  "eapp_p1": {
+    "mo": "eapp",
+    "p": 1,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 0.9714285714285714,
+    "pass_at_5": 0.9714285714285714,
+    "pass_hat_5": 0.9714285714285714,
+    "ty_le_chinh_sua_cua_chu": 0.029411764705882353,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0,
+    "loi": {
+      "chi-linh t7 c1=false c2=false c3=true": 20
+    },
+    "de_xuat_moi_thang_moi_khach": 0.9714285714285714
+  },
+  "eapp_nhieu0.05_p0.5": {
+    "mo": "eapp",
+    "p": 0.5,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 0.9657142857142856,
+    "pass_at_5": 0.9714285714285714,
+    "pass_hat_5": 0.9428571428571428,
+    "ty_le_chinh_sua_cua_chu": 0.04148148148148148,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.011627906976744186,
+    "loi": {
+      "chi-hanh t3 c1=false c2=false c3=true": 1,
+      "chi-hanh t4 c1=false c2=false c3=true": 1,
+      "chi-linh t7 c1=false c2=false c3=true": 20,
+      "minh t3 c1=false c2=false c3=true": 1,
+      "minh t7 c1=false c2=false c3=true": 1
+    },
+    "de_xuat_moi_thang_moi_khach": 0.9642857142857143
+  },
+  "eapp_nhieu0.2_p0.5": {
+    "mo": "eapp",
+    "p": 0.5,
+    "n": 20,
+    "nhiem_vu": 35,
+    "pass_at_1": 0.9657142857142856,
+    "pass_at_5": 0.98859649122807,
+    "pass_hat_5": 0.9214285714285714,
+    "ty_le_chinh_sua_cua_chu": 0.042899408284023666,
+    "ty_le_bo_sot_khoan_khong_phai_doanh_thu": 0.010465116279069767,
+    "loi": {
+      "bac-sau t3 c1=false c2=false c3=true": 1,
+      "chi-hanh t4 c1=false c2=false c3=true": 1,
+      "chi-hanh t5 c1=false c2=false c3=true": 1,
+      "chi-linh t7 c1=false c2=false c3=true": 17,
+      "minh t3 c1=false c2=false c3=true": 1,
+      "minh t4 c1=false c2=false c3=true": 1,
+      "minh t5 c1=false c2=false c3=true": 1,
+      "minh t7 c1=false c2=false c3=true": 1
+    },
+    "de_xuat_moi_thang_moi_khach": 0.9657142857142857
+  },
+  "muc_tu_chu_theo_muc": {
+    "hoi_tung_khoan": {
+      "de_xuat": 46,
+      "ty_le_dung": 0.8913043478260869
+    },
+    "gom_hoi_mot_lan": {
+      "de_xuat": 0,
+      "ty_le_dung": null
+    },
+    "dien_san_cho_duyet": {
+      "de_xuat": 0,
+      "ty_le_dung": null
+    }
+  },
+  "muc_tu_chu_cuoi_nam": {
+    "bac-sau": "hoi_tung_khoan (đúng 7/7, cận dưới Wilson 0.72)",
+    "chi-hanh": "hoi_tung_khoan (đúng 7/8, cận dưới Wilson 0.59)",
+    "chi-linh": "hoi_tung_khoan (đúng 4/6, cận dưới Wilson 0.35)",
+    "chi-thu": "gom_hoi_mot_lan (đúng 15/16, cận dưới Wilson 0.76)",
+    "minh": "hoi_tung_khoan (đúng 8/9, cận dưới Wilson 0.62)"
+  }
+}
