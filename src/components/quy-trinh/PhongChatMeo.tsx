@@ -18,24 +18,20 @@ import { taoTuMau, thuVien, type MauThuVien } from '@/lib/goiQuyTrinh';
 import CuocGoiMeo from '@/components/quy-trinh/CuocGoiMeo';
 import NhomChat from '@/components/quy-trinh/NhomChat';
 import { khoaNgay, nhanNgay } from '@/lib/ngayChat';
+import { baoDoi, docLs, ghiLs, KHOA_DA_DOC, KHOA_GHIM, useThanhBenMo } from '@/lib/danhBaMeo';
 
 const GOI_Y = ['Hôm nay mình cần làm gì?', 'Có gì bất thường không?', 'Mình nên dựng workflow nào cho việc này?'];
 const CAM_XUC = ['👍', '❤️', '😂', '😮'];
-const KHOA_GHIM = 'mimi.meo.ghim';
 const KHOA_CAM_XUC = 'mimi.meo.camxuc';
-const KHOA_DA_DOC = 'mimi.meo.dadoc';
 const KHOA_TIN_GHIM = 'mimi.meo.tinghim';
 const RE_TRICH = /^↩ "([^"\n]{1,120})"\n([\s\S]*)$/;
-
-const docLs = <T,>(k: string, mac: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : mac; } catch { return mac; } };
-const ghiLs = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* chế độ riêng tư: bỏ qua */ } };
 
 const gio = (s: string) => {
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 };
 
-export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMoKhung, moi }: {
+export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMoKhung, moi, meoMo = null, moiMoNgoai = false, onChonMeo, onMoi }: {
   companyId: string; nhom: { id: string; tieu_de: string }[];
   /** Nhóm workflow đang mở (trong cùng phòng); null = đang ở chat riêng hoặc màn chào. */
   nhomMo: string | null; onChonNhom: (id: string | null) => void;
@@ -43,9 +39,15 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
   onMoKhung: (id: string) => void;
   /** Khung "Nhóm mới" (mô tả việc + thư viện mẫu) hiện ở màn chào. */
   moi?: ReactNode;
+  /** Mèo đang mở theo đường dẫn (`?meo=`) — chọn từ thanh bên Trò chuyện; null = không có. */
+  meoMo?: string | null;
+  /** Đang ở màn "Nhóm mới" theo đường dẫn (`?moi=1`). */
+  moiMoNgoai?: boolean;
+  onChonMeo?: (khoa: string | null) => void;
+  onMoi?: (mo: boolean) => void;
 }) {
   const [ds, setDs] = useState<LienHe[] | null>(null);
-  const [chon, setChon] = useState<string | null>(null);
+  const [chon, setChon] = useState<string | null>(meoMo);
   const [tin, setTin] = useState<TinMeo[]>([]);
   const [tim, setTim] = useState('');
   const [tab, setTab] = useState<'tat_ca' | 'chua_doc' | 'ghim'>('tat_ca');
@@ -57,7 +59,14 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
   const [trich, setTrich] = useState<TinMeo | null>(null);
   const [thongTin, setThongTin] = useState(false);
   const [goi, setGoi] = useState(false);
-  const [moiMo, setMoiMo] = useState(false);
+  const [moiMo, setMoiMo] = useState(moiMoNgoai);
+  const thanhBenMo = useThanhBenMo();
+  const datChon = (k: string | null) => { setChon(k); onChonMeo?.(k); };
+  const datMoi = (v: boolean) => { setMoiMo(v); onMoi?.(v); };
+  // Thanh bên chọn mèo / nhóm / "Nhóm mới" bằng đường dẫn → phòng chat theo đó.
+  useEffect(() => { if (meoMo) { setChon(meoMo); setMoiMo(false); } }, [meoMo]);
+  useEffect(() => { if (moiMoNgoai) { setChon(null); setMoiMo(true); } }, [moiMoNgoai]);
+  useEffect(() => { if (nhomMo) { setChon(null); setMoiMo(false); } }, [nhomMo]);
   const [nhap, setNhap] = useState('');
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
@@ -74,7 +83,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
   /** Mèo giao việc: dựng workflow thuộc nghề của nó từ thư viện rồi mở ngay (cùng trang). */
   const giaoViec = async (mau: string) => {
     setGiao(mau); setLoi(null);
-    try { onChonNhom(await taoTuMau(companyId, mau)); setChon(null); } catch (e) { setLoi(e instanceof Error ? e.message : 'Chưa giao được việc.'); } finally { setGiao(null); }
+    try { onChonNhom(await taoTuMau(companyId, mau)); datChon(null); } catch (e) { setLoi(e instanceof Error ? e.message : 'Chưa giao được việc.'); } finally { setGiao(null); }
   };
   useEffect(() => {
     if (!chon) return;
@@ -87,7 +96,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
   // Đang mở một mèo thì coi như đã đọc tới giờ này (kể cả khi mèo vừa trả lời).
   useEffect(() => {
     if (!chon) return;
-    setDaDoc((d) => { const n = { ...d, [chon]: new Date().toISOString() }; ghiLs(KHOA_DA_DOC, n); return n; });
+    setDaDoc((d) => { const n = { ...d, [chon]: new Date().toISOString() }; ghiLs(KHOA_DA_DOC, n); setTimeout(baoDoi, 0); return n; });
   }, [chon, tin.length]);
   useEffect(() => { setTimTrong(null); }, [chon]);
   const chuaDoc = (l: LienHe) => l.meo !== chon && l.tin_cuoi?.vai === 'meo' && (!daDoc[l.meo] || l.tin_cuoi.luc > daDoc[l.meo]);
@@ -97,7 +106,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
     ghiLs(KHOA_TIN_GHIM, n); return n;
   });
 
-  const doiGhim = (m: string) => setGhim((g) => { const n = g.includes(m) ? g.filter((x) => x !== m) : [...g, m]; ghiLs(KHOA_GHIM, n); return n; });
+  const doiGhim = (m: string) => setGhim((g) => { const n = g.includes(m) ? g.filter((x) => x !== m) : [...g, m]; ghiLs(KHOA_GHIM, n); setTimeout(baoDoi, 0); return n; });
   const thaCamXuc = (id: number, e: string) => setCamXuc((c) => { const n = { ...c }; if (n[String(id)] === e) delete n[String(id)]; else n[String(id)] = e; ghiLs(KHOA_CAM_XUC, n); return n; });
 
   /** Gửi một câu cho mèo đang chọn; trả về câu trả lời (dùng chung cho chat chữ và gọi thoại). Lỗi thì ném ra để nơi gọi xử lý. */
@@ -143,13 +152,13 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
 
   return (
     <div className="flex h-[calc(100dvh-10rem)] min-h-[440px] overflow-hidden rounded-2xl border bg-card md:h-[calc(100vh-9rem)]" data-testid="phong-chat">
-      <aside aria-label="Danh bạ" className={`${chon || nhomMo || moiMo ? 'hidden md:flex' : 'flex'} w-full shrink-0 flex-col border-r md:w-72`}>
+      <aside aria-label="Danh bạ" className={`${chon || nhomMo || moiMo ? 'hidden md:flex' : 'flex'} ${thanhBenMo ? 'lg:hidden' : ''} w-full shrink-0 flex-col border-r md:w-72`}>
         <div className="space-y-2 border-b p-2.5">
           <label className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-sm">
             <Search size={14} className="text-muted-foreground" aria-hidden />
             <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm mèo…" aria-label="Tìm mèo" className="flex-1 bg-transparent outline-none" />
           </label>
-          <button type="button" onClick={() => { setChon(null); setMoiMo(true); onChonNhom(null); }} className="flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"><Plus size={14} aria-hidden /> Nhóm mới</button>
+          <button type="button" onClick={() => { datChon(null); datMoi(true); onChonNhom(null); }} className="flex w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"><Plus size={14} aria-hidden /> Nhóm mới</button>
           <div role="tablist" aria-label="Lọc danh bạ" className="flex gap-1 text-xs">
             {([['tat_ca', 'Tất cả'], ['chua_doc', `Chưa đọc${soChuaDoc ? ` (${soChuaDoc})` : ''}`], ['ghim', `Đã ghim${ghim.length ? ` (${ghim.length})` : ''}`]] as const).map(([k, t]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -162,7 +171,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
             <section aria-label="Nhóm workflow">
               <p className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Nhóm workflow</p>
               {nhom.slice(0, 6).map((g) => (
-                <button key={g.id} type="button" onClick={() => { setChon(null); setMoiMo(false); onChonNhom(g.id); }} aria-current={nhomMo === g.id ? 'true' : undefined} className={`flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/60 ${nhomMo === g.id ? 'bg-muted' : ''}`}>
+                <button key={g.id} type="button" onClick={() => { datChon(null); datMoi(false); onChonNhom(g.id); }} aria-current={nhomMo === g.id ? 'true' : undefined} className={`flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/60 ${nhomMo === g.id ? 'bg-muted' : ''}`}>
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted"><Users size={18} className="text-muted-foreground" /></span>
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{g.tieu_de}</span>
                 </button>
@@ -174,7 +183,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
             {ds === null ? <p className="p-3 text-sm text-muted-foreground">Đang đọc…</p> : loc.length === 0 && tab !== 'tat_ca' ? (
               <p className="px-3 py-4 text-sm text-muted-foreground">{tab === 'ghim' ? 'Chưa ghim mèo nào. Mở một mèo rồi bấm biểu tượng ghim ở đầu khung trò chuyện.' : 'Không có tin chưa đọc.'}</p>
             ) : loc.map((l) => (
-              <button key={l.meo} type="button" onClick={() => { onChonNhom(null); setMoiMo(false); setChon(l.meo); }} aria-current={chon === l.meo ? 'true' : undefined}
+              <button key={l.meo} type="button" onClick={() => { onChonNhom(null); datMoi(false); datChon(l.meo); }} aria-current={chon === l.meo ? 'true' : undefined}
                 className={`flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/60 ${chon === l.meo ? 'bg-muted' : ''}`}>
                 <Meo khoa={l.meo} co={40} ten={l.ten} />
                 <span className="min-w-0 flex-1">
@@ -190,7 +199,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
       <section aria-label="Cuộc trò chuyện" className={`${nhomMo || moiMo || (chon && !thongTin) ? 'flex' : chon ? 'hidden lg:flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col`}>
         {nhomMo ? <NhomChat id={nhomMo} onVe={() => onChonNhom(null)} onMoKhung={onMoKhung} /> : !lh ? (
           <div className="flex-1 space-y-5 overflow-y-auto p-4">
-            <button type="button" onClick={() => setMoiMo(false)} aria-label="Về danh bạ" className="rounded-lg p-1.5 hover:bg-muted md:hidden"><ArrowLeft size={18} /></button>
+            <button type="button" onClick={() => datMoi(false)} aria-label="Về danh bạ" className="rounded-lg p-1.5 hover:bg-muted md:hidden"><ArrowLeft size={18} /></button>
             <div className="mx-auto max-w-md text-center text-sm text-muted-foreground">
               <p className="font-medium text-foreground">Giao việc cho cả nhóm, hoặc nhắn riêng một mèo</p>
               <p className="mt-1">Mô tả việc để MIMI lập nhóm workflow — các mèo làm, phản ứng với nhau, dừng lại hỏi bạn ở chỗ cần người quyết. Mỗi mèo lo một nghề; trò chuyện riêng không cần kết nối gì thêm.</p>
@@ -200,7 +209,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
         ) : (
           <>
             <header className="flex items-center gap-2 border-b px-3 py-2.5">
-              <button type="button" onClick={() => setChon(null)} aria-label="Về danh bạ" className="rounded-lg p-1.5 hover:bg-muted md:hidden"><ArrowLeft size={18} /></button>
+              <button type="button" onClick={() => datChon(null)} aria-label="Về danh bạ" className="rounded-lg p-1.5 hover:bg-muted md:hidden"><ArrowLeft size={18} /></button>
               <Meo khoa={lh.meo} co={36} ten={lh.ten} />
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{lh.ten}</p><p className="truncate text-xs text-muted-foreground">{lh.viec}</p></div>
               <button type="button" onClick={() => doiGhim(lh.meo)} aria-label={ghim.includes(lh.meo) ? 'Bỏ ghim' : 'Ghim mèo'} aria-pressed={ghim.includes(lh.meo)}

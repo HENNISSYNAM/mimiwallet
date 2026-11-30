@@ -36,6 +36,8 @@ export const suaQuyTrinh = async (id: string, loi: string) => { await goi('qt_su
 export const doiPhuongAn = async (id: string, phuong_an: PhuongAn) => { await goi('qt_pa', { id, phuong_an }); };
 export const ganEmail = async (id: string, nut_id: string, email: string) => { await goi('qt_gan', { id, nut_id, email }); };
 export const chayQuyTrinh = async (id: string) => { await goi('qt_chay', { id }); };
+/** Làm tiếp sau khi người bổ sung dữ liệu (tải sao kê…): chạy lại các bước đọc để dùng số liệu mới. */
+export const thuLaiBuocDoc = async (id: string) => { await goi('qt_thu_lai', { id }); };
 export const xuLyBuoc = async (id: string, nut_id: string, quyet: 'xong' | 'duyet' | 'tu_choi', ghi_chu?: string) => {
   await goi('qt_buoc', { id, nut_id, quyet, ghi_chu });
 };

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-const gia = vi.hoisted(() => ({ xem: vi.fn(), chay: vi.fn(), buoc: vi.fn(), sua: vi.fn() }));
-vi.mock('@/lib/goiQuyTrinh', () => ({ xemQuyTrinh: gia.xem, chayQuyTrinh: gia.chay, xuLyBuoc: gia.buoc, suaQuyTrinh: gia.sua }));
+const gia = vi.hoisted(() => ({ xem: vi.fn(), chay: vi.fn(), buoc: vi.fn(), sua: vi.fn(), lai: vi.fn() }));
+vi.mock('@/lib/goiQuyTrinh', () => ({ xemQuyTrinh: gia.xem, chayQuyTrinh: gia.chay, xuLyBuoc: gia.buoc, suaQuyTrinh: gia.sua, thuLaiBuocDoc: gia.lai }));
+vi.mock('@/components/sao-ke/NhapSaoKe', () => ({ NhapSaoKe: ({ onXong }: { onXong?: (k: { moi: number; trung: number; hong: number }) => void }) => <button type="button" onClick={() => onXong?.({ moi: 40, trung: 0, hong: 0 })}>chon tep sao ke</button> }));
 
 import NhomChat from './NhomChat';
 
@@ -49,5 +50,18 @@ describe('nhóm chat của workflow', () => {
     fireEvent.change(screen.getByLabelText('Nhắn vào nhóm để sửa quy trình'), { target: { value: 'thêm bước CFO duyệt' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
     await waitFor(() => expect(gia.sua).toHaveBeenCalledWith('q1', 'thêm bước CFO duyệt'));
+  });
+
+  it('bước đọc kẹt vì thiếu sao kê → thẻ "Cần sao kê của bạn" có nút tải lên; tải xong thì chạy lại các bước đọc', async () => {
+    const q = qt('dang_chay', [], { a: { tt: 'chan' }, d: { tt: 'cho' } });
+    q.do_thi.nut[1] = { ...q.do_thi.nut[1], cong_cu: 'quet_bat_thuong' } as never;
+    gia.xem.mockResolvedValue(q);
+    gia.lai.mockResolvedValue(undefined);
+    ve();
+    const the = await screen.findByTestId('viec-can-tai');
+    expect(the.textContent).toMatch(/Cần sao kê của bạn/);
+    fireEvent.click(within(the).getByRole('button', { name: 'Tải sao kê lên' }));
+    fireEvent.click(await within(the).findByRole('button', { name: 'chon tep sao ke' }));
+    await waitFor(() => expect(gia.lai).toHaveBeenCalledWith('q1'));
   });
 });

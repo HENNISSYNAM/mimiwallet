@@ -22,7 +22,7 @@ import { cauHoiAi, docTraLoiAi, LOI_DAN_AI } from "../_shared/space/ai-phan-loai
 import type { CongCuAgent } from "../_shared/space/dong-co.ts";
 import { danhDauXong, docBangViec, docTinViec, huyViec, LoiSpace, taoViecSpace, tiepTucViec } from "../_shared/space/kho.ts";
 import {
-  chayQuyTrinh, doiPhuongAn, dsQuyTrinh, ganEmail, ganKetNoi, LoiQuyTrinh, suaQuyTrinh, suaTay, taoQuyTrinh, THU_VIEN_GON, xemQuyTrinh, xuLyBuoc,
+  chayQuyTrinh, doiPhuongAn, dsQuyTrinh, ganEmail, ganKetNoi, LoiQuyTrinh, suaQuyTrinh, suaTay, taoQuyTrinh, THU_VIEN_GON, thuLaiBuocDoc, xemQuyTrinh, xuLyBuoc,
 } from "../_shared/quy-trinh/kho.ts";
 import type { KetNoi } from "../_shared/quy-trinh/ket-noi.ts";
 import { dsLienHe, guiMeo, tinMeo } from "../_shared/quy-trinh/chat-meo.ts";
@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
     if (authError || !user) return loi("CHUA_DANG_NHAP", "Phiên đăng nhập không hợp lệ.", 401);
 
     const hanhDong = String(body.hanh_dong ?? "");
-    const ghi = ["tao", "tiep_tuc", "xong", "huy", "qt_tao", "qt_sua", "qt_pa", "qt_gan", "qt_chay", "qt_buoc", "qt_sua_tay", "qt_ket_noi", "meo_gui"].includes(hanhDong);
+    const ghi = ["tao", "tiep_tuc", "xong", "huy", "qt_tao", "qt_sua", "qt_pa", "qt_gan", "qt_chay", "qt_thu_lai", "qt_buoc", "qt_sua_tay", "qt_ket_noi", "meo_gui"].includes(hanhDong);
     if (!(await duocGoi(db, user.id, ghi
       ? [{ hanh_dong: "space_ghi_phut", cua_so_giay: 60, toi_da: 12 }, { hanh_dong: "space_ghi_gio", cua_so_giay: 3600, toi_da: 200 }]
       : [{ hanh_dong: "space_doc_phut", cua_so_giay: 60, toi_da: 30 }]))) return qua429(corsHeaders);
@@ -176,6 +176,7 @@ Deno.serve(async (req) => {
       case "qt_ket_noi": await ganKetNoi(db, user.id, id, body, Deno.env.get("PQC_KYC_PUBLIC_KEY")); return json({ ok: true });
       case "qt_gan": await ganEmail(db, user.id, id, body.nut_id, body.email); return json({ ok: true });
       case "qt_chay": await chayQuyTrinh(db, user.id, id, user.email ?? null, thucThiCho); return json({ ok: true });
+      case "qt_thu_lai": await thuLaiBuocDoc(db, user.id, id, thucThiCho); return json({ ok: true });
       case "qt_buoc": await xuLyBuoc(db, user.id, id, body.nut_id, body.quyet, body.ghi_chu, thucThiCho); return json({ ok: true });
       default: return loi("THAM_SO", "Hành động không hợp lệ.", 400);
     }

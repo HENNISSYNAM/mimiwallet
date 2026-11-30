@@ -25,7 +25,7 @@ const ngay = (ymd: string) => ymd.split('-').reverse().join('/');
 const LO = 3000;
 const COT_SUA: Cot[] = ['ngay', 'co', 'no', 'so_tien', 'noi_dung', 'ten_doi_ung', 'so_tham_chieu', 'so_du'];
 
-export function NhapSaoKe() {
+export function NhapSaoKe({ onXong }: { onXong?: (kq: { moi: number; trung: number; hong: number }) => void } = {}) {
   const { t } = useTranslation();
   const [tenTep, setTenTep] = useState<string | null>(null);
   const [bang, setBang] = useState<O[][] | null>(null);
@@ -86,6 +86,7 @@ export function NhapSaoKe() {
         moi += Number(r.moi ?? 0); trung += Number(r.trung ?? 0); hong += Number(r.so_hong ?? 0);
       }
       setKetQua({ moi, trung, hong });
+      onXong?.({ moi, trung, hong });
       setBang(null); setBanDo(null);
     } catch (e) {
       setLoi(e instanceof Error ? e.message : t('ui2.saoKe.chuaNhap'));

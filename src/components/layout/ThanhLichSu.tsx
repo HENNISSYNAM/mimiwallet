@@ -21,11 +21,13 @@ import { NutQuetChungTu } from '@/components/chung-tu/NutQuetChungTu';
 import { useCoMoHinh } from '@/hooks/useTrangThaiTroLy';
 import { SU_KIEN_LENH_PET, datHienPet, docCaiDat, laPhimTat } from '@/lib/petMimi';
 import { MenuTaiKhoan } from './MenuTaiKhoan';
+import { MucMeoNhom } from './MucMeoNhom';
+import { SU_KIEN_LICH_SU } from '@/lib/danhBaMeo';
 import { docCuoc, docLichSu, gomCuoc, nhomTheoNgay, xoaCuoc, type CuocHoi, type DongLichSu } from '@/lib/lichSuHoiThoai';
 
 const KHOA_MO_LICH_SU = 'mimi.thanhLichSu.mo';
 const docMoLichSu = () => { try { return localStorage.getItem(KHOA_MO_LICH_SU) !== '0'; } catch { return true; } };
-const ghiMoLichSu = (v: boolean) => { try { localStorage.setItem(KHOA_MO_LICH_SU, v ? '1' : '0'); } catch { /* không lưu được thì thôi */ } };
+const ghiMoLichSu = (v: boolean) => { try { localStorage.setItem(KHOA_MO_LICH_SU, v ? '1' : '0'); window.dispatchEvent(new Event(SU_KIEN_LICH_SU)); } catch { /* không lưu được thì thôi */ } };
 
 /**
  * Danh sách cuộc hỏi MIMI — dùng chung cho thanh bên máy tính và bảng trượt trên điện thoại.
@@ -140,6 +142,7 @@ export function DanhSachLichSu({ onDaChon, luonHienXoa = false }: { onDaChon?: (
       </div>
 
       <nav aria-label={t('kg.ben.lichSu')} className="mimi-cuon-an min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4">
+        <MucMeoNhom tim={tim} onDaChon={onDaChon} />
         {dong === null && !loi && (
           <div className="space-y-2 px-2.5 pt-3" aria-hidden>
             {[70, 55, 80, 60].map((w) => <div key={w} className="h-3 animate-pulse rounded bg-muted" style={{ width: `${w}%` }} />)}

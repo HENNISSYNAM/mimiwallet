@@ -10,13 +10,16 @@ import { ArrowLeft, Check, CircleDashed, LayoutGrid, Loader2, OctagonAlert, Play
 import { Meo } from '@/components/agent/AvatarMeo';
 import { tenMeo } from '@/components/quy-trinh/KhungVe';
 import { khoaNgay, nhanNgay } from '@/lib/ngayChat';
-import { chayQuyTrinh, suaQuyTrinh, xemQuyTrinh, xuLyBuoc, type ChiTietQuyTrinh } from '@/lib/goiQuyTrinh';
+import { NhapSaoKe } from '@/components/sao-ke/NhapSaoKe';
+import { chayQuyTrinh, suaQuyTrinh, thuLaiBuocDoc, xemQuyTrinh, xuLyBuoc, type ChiTietQuyTrinh } from '@/lib/goiQuyTrinh';
 
 const gio = (s: string) => {
   const d = new Date(s);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 };
 const TT_BUOC: Record<string, string> = { cho: 'Chờ', can_nguoi: 'Chờ người', chan: 'Bị chặn', xong: 'Xong', tu_choi: 'Cần sửa', bo_qua: 'Bỏ qua' };
+/** Công cụ cần sao kê ngân hàng: bước kẹt vì chưa có dữ liệu thì cho người tải sao kê lên ngay trong nhóm rồi chạy tiếp. */
+const CAN_SAO_KE = new Set(['doc_sao_ke', 'tim_tra_trung', 'quet_bat_thuong', 'doi_soat_sao_ke']);
 const NUT = 'rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50';
 const NUT_CHINH = 'inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-50 dark:bg-white dark:text-slate-900';
 
@@ -25,6 +28,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
   const [loi, setLoi] = useState<string | null>(null);
   const [nhap, setNhap] = useState('');
   const [dang, setDang] = useState<string | null>(null);
+  const [moTai, setMoTai] = useState<string | null>(null);
   const cuoi = useRef<HTMLDivElement>(null);
 
   const tai = useCallback(async () => {
@@ -51,6 +55,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
   const buoc = qt.trang_thai === 'nhap' ? {} : qt.lan_chay?.buoc ?? {};
   const viec = qt.do_thi.nut.filter((n) => n.loai !== 'kich_hoat');
   const canNguoi = viec.filter((n) => buoc[n.id]?.tt === 'can_nguoi');
+  const canTai = viec.filter((n) => buoc[n.id]?.tt === 'chan' && n.cong_cu && CAN_SAO_KE.has(n.cong_cu));
   const trangThai = dangChay ? ({ can_ban: 'Chờ bạn', chan: 'Bị chặn' } as Record<string, string>)[qt.trang_thai_chay ?? ''] ?? 'Đang chạy' : qt.trang_thai === 'xong' ? 'Đã xong' : qt.trang_thai === 'dung' ? 'Đã dừng' : 'Bản nháp';
 
   return (
@@ -128,6 +133,19 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
           )}
         </div>
       ))}
+      {canTai.length > 0 && (
+        <div className="border-t bg-amber-50 px-3 py-2 text-xs dark:bg-amber-950/30" data-testid="viec-can-tai">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 flex-1 text-foreground"><b>Cần sao kê của bạn:</b> {canTai.map((n) => n.ten).join(', ')} chưa có dữ liệu để đọc. Tải sao kê ngân hàng lên, MIMI đọc xong sẽ chạy tiếp các bước.</span>
+            <button type="button" onClick={() => setMoTai((v) => (v ? null : canTai[0].id))} className={NUT_CHINH}>{moTai ? 'Đóng' : 'Tải sao kê lên'}</button>
+          </div>
+          {moTai && (
+            <div className="mt-2 rounded-xl border bg-background p-2">
+              <NhapSaoKe onXong={() => { setMoTai(null); void lam('lai', () => thuLaiBuocDoc(id)); }} />
+            </div>
+          )}
+        </div>
+      )}
       {loi && <p role="alert" className="px-3 py-1 text-xs text-destructive">{loi}</p>}
       <form className="border-t p-2.5" onSubmit={(e) => { e.preventDefault(); const c = nhap.trim(); if (c && !dang) { setNhap(''); void lam('chat', () => suaQuyTrinh(id, c)); } }}>
         <div className="flex items-end gap-2 rounded-xl border bg-background p-2">

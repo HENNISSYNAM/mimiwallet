@@ -262,6 +262,22 @@ export async function chayQuyTrinh(db: Db, userId: string, id: string, emailNguo
   await baoTienDo(db, r, null, l, hien);
 }
 
+/**
+ * "Làm tiếp sau khi người đã bổ sung dữ liệu" (ví dụ vừa tải sao kê lên): chạy LẠI các bước agent chỉ đọc / đề xuất (cả bước đang kẹt lẫn các
+ * bước đã chạy khi chưa có dữ liệu) để số liệu mới được dùng; bước người / duyệt giữ nguyên. Chỉ khi workflow đang chạy.
+ */
+export async function thuLaiBuocDoc(db: Db, userId: string, id: string, thucThi: TaoThucThi): Promise<void> {
+  const { r } = await docRow(db, userId, id);
+  if (r.trang_thai !== 'dang_chay' || !r.lan_chay) throw new LoiQuyTrinh(409, 'KHONG_CHAY', 'Workflow không đang chạy.');
+  const kn = await docKetNoi(db, String(r.company_id));
+  const hien = hienCua(r, r.phuong_an, kn);
+  const dsDoc = new Set(hien.nut.filter((n) => n.lam === 'agent' && n.loai !== 'duyet' && (n.tac_dong === 'doc' || n.tac_dong === 'de_xuat')).map((n) => n.id));
+  const l0: LanChay = { ...r.lan_chay, buoc: Object.fromEntries(Object.entries(r.lan_chay.buoc as Record<string, { tt: string }>).map(([k, v]) => [k, dsDoc.has(k) && (v.tt === 'chan' || v.tt === 'xong') ? { tt: 'cho' } : v])) } as LanChay;
+  const l = await diTiep(hien, l0, thucThi(r, kn));
+  await luuLanChay(db, r, l, kn);
+  await baoTienDo(db, r, l0, l, hien);
+}
+
 export async function xuLyBuoc(db: Db, userId: string, id: string, nutId: unknown, quyet: unknown, ghiChu: unknown, thucThi: TaoThucThi): Promise<void> {
   const q = String(quyet);
   if (!['xong', 'duyet', 'tu_choi'].includes(q)) throw new LoiQuyTrinh(400, 'THAM_SO', 'Quyết định không hợp lệ.');

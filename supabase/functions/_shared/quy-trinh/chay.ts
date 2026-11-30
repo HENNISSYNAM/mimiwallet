@@ -23,7 +23,9 @@ export interface BuocChay { tt: TrangThaiNut; bat_dau?: string; ket_thuc?: strin
 export type TrangThaiChay = 'dang' | 'can_ban' | 'chan' | 'xong' | 'dung';
 export interface LanChay { buoc: Record<string, BuocChay>; bat_dau: string; ket_thuc?: string }
 
-export type ThucThi = (n: NutHien) => Promise<string>;
+/** Kết quả các bước đã xong trước đó (theo thứ tự chạy) — để bước tổng hợp / báo cáo dùng số liệu THẬT thay vì để trống "[cần điền]". */
+export interface KetQuaTruoc { ten: string; ket_qua: string }
+export type ThucThi = (n: NutHien, truoc?: KetQuaTruoc[]) => Promise<string>;
 
 export function lanChayMoi(d: DoThiHien, bayGio: string): LanChay {
   return { bat_dau: bayGio, buoc: Object.fromEntries(d.nut.map((n) => [n.id, { tt: 'cho' as TrangThaiNut }])) };
@@ -64,7 +66,11 @@ export async function diTiep(d: DoThiHien, l0: LanChay, thucThi: ThucThi, gio: (
       if (n.lam === 'nguoi') { b.tt = 'can_nguoi'; continue; }
       if (n.nhan === 'can_ket_noi') { b.tt = 'chan'; b.ket_qua = `Chưa kết nối ${tenCongCu(n.cong_cu)}. Nối ở bước này, hoặc để người làm tay bước này rồi chạy tiếp.`; continue; }
       try {
-        b.ket_qua = (await thucThi(n)).slice(0, 600);
+        const truoc: KetQuaTruoc[] = thu.flatMap((tid) => {
+          const bt = l.buoc[tid]; const nt = d.nut.find((x) => x.id === tid);
+          return tid !== id && bt?.tt === 'xong' && bt.ket_qua && nt && nt.loai !== 'kich_hoat' ? [{ ten: nt.ten, ket_qua: bt.ket_qua }] : [];
+        });
+        b.ket_qua = (await thucThi(n, truoc)).slice(0, 600);
         b.tt = 'xong'; b.ai_lam = 'agent'; b.ket_thuc = gio();
       } catch (e) {
         b.tt = 'chan'; b.ket_qua = `Agent chưa làm được: ${e instanceof Error ? e.message.slice(0, 200) : 'lỗi không rõ'} — người có thể làm tay.`;

@@ -45,6 +45,8 @@ export default function AgenticSpacePage() {
 
   const moKhung = (id: string) => datThamSo({ qt: id });
   const chonNhom = (id: string | null) => datThamSo(id ? { nhom: id } : {}, { replace: true });
+  const meoMo = thamSo.get('meo');
+  const moiMoNgoai = thamSo.get('moi') === '1';
   const tao = async (f: () => Promise<string>, ten: string) => {
     if (!khach) return;
     setDang(ten); setLoi(null);
@@ -108,7 +110,8 @@ export default function AgenticSpacePage() {
       </header>
       {khach
         ? <PhongChatMeo companyId={khach} nhom={(ds ?? []).filter((q) => q.company_id === khach).map((q) => ({ id: q.id, tieu_de: q.tieu_de }))}
-            nhomMo={nhomMo} onChonNhom={chonNhom} onMoKhung={moKhung} moi={moi} />
+            nhomMo={nhomMo} onChonNhom={chonNhom} onMoKhung={moKhung} moi={moi}
+            meoMo={meoMo} moiMoNgoai={moiMoNgoai} onChonMeo={(k) => datThamSo(k ? { meo: k } : {}, { replace: true })} onMoi={(v) => datThamSo(v ? { moi: '1' } : {}, { replace: true })} />
         : loi ? <p role="alert" className="text-sm text-destructive">{loi}</p> : <p className="text-sm text-muted-foreground">{ds === null ? 'Đang đọc…' : 'Chưa có công ty để trò chuyện.'}</p>}
     </div>
   );

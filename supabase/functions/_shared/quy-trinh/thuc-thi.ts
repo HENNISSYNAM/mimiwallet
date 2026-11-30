@@ -28,7 +28,7 @@ export function taoThucThi(db: Db, userId: string, companyId: string, cauGoc: st
     return { k: dm.khach.find((x) => x.id === companyId) ?? null, hang: dm.hang_duyet.filter((d) => d.company_id === companyId) };
   })());
 
-  return async (n: NutHien) => {
+  return async (n: NutHien, truoc = []) => {
     switch (n.cong_cu) {
       case 'doc_sao_ke': {
         const { k } = await doc();
@@ -66,8 +66,8 @@ export function taoThucThi(db: Db, userId: string, companyId: string, cauGoc: st
       case 'soan_van_ban': {
         if (!hoi) throw new Error('chưa có mô hình AI');
         const r = await hoi(
-          'Bạn soạn văn bản ngắn (tối đa 8 dòng, tiếng Việt) cho một bước trong quy trình công việc. Chỉ dùng thông tin được cho; chỗ thiếu thì để [cần điền]. Không bịa số liệu.',
-          `Yêu cầu gốc: ${cauGoc.slice(0, 300)}\nBước: ${n.ten} — ${n.mo_ta}`,
+          'Bạn soạn văn bản ngắn (tối đa 8 dòng, tiếng Việt) cho một bước trong quy trình công việc. Chỉ dùng KẾT QUẢ CÁC BƯỚC TRƯỚC được cho (đó là số liệu thật); bước nào chưa có kết quả thì nói thẳng "chưa có dữ liệu", không để trống [cần điền] cho thứ đã có. Không bịa số liệu.',
+          `Yêu cầu gốc: ${cauGoc.slice(0, 300)}\nBước: ${n.ten} — ${n.mo_ta}\nKết quả các bước trước:\n${truoc.length ? truoc.map((t) => `- ${t.ten}: ${t.ket_qua.slice(0, 300)}`).join('\n') : '(chưa có)'}`,
         );
         if (!r.text) throw new Error('mô hình không trả lời');
         return `${r.text.trim().slice(0, 520)}\n(Soạn bởi ${r.cong})`;
