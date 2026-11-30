@@ -39,3 +39,16 @@ describe('dựng workflow từ đoạn (không cần mô hình)', () => {
     expect(g.do_thi.nut.every((n) => n.tac_dong !== 'chuyen_tien')).toBe(true);
   });
 });
+
+describe('tiếng Anh và thông báo chặn', () => {
+  it('prompt tiếng Anh cũng ghép được đoạn thật', () => {
+    const g = dungTuDoan("Every Monday review last week's cash flow and send me a short summary")!;
+    expect(g).not.toBeNull();
+    expect(g.phu).toEqual(['Đọc sao kê', 'Soạn báo cáo']);
+    expect(g.do_thi.nut[0].ten).toBe('Chạy định kỳ');
+    expect(g.do_thi.nut.some((n) => n.tac_dong === 'gui_ra_ngoai')).toBe(false); // "send me" = gửi cho chính người dùng
+    const h = dungTuDoan('Scan the bank statement for duplicate payments and unusual payees, then email the CFO')!;
+    expect(h.phu).toEqual(expect.arrayContaining(['Tìm khoản chi trả trùng', 'Quét khoản bất thường']));
+    expect(h.do_thi.nut.some((n) => n.tac_dong === 'gui_ra_ngoai')).toBe(true);
+  });
+});

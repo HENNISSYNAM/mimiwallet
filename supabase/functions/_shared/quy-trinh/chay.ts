@@ -9,6 +9,15 @@
  */
 import { thuTu, type DoThiHien, type NutHien } from './do-thi.ts';
 
+/** Tên người đọc được của công cụ chưa kết nối — không lộ mã nội bộ như `doi_soat_sao_ke` ra màn hình. */
+const TEN_CONG_CU: Record<string, string> = {
+  gmail: 'Gmail', google_calendar: 'Google Calendar', core_banking: 'ngân hàng lõi', erp: 'phần mềm kế toán / ERP', hrm: 'phần mềm nhân sự',
+  doc_chung_tu: 'bộ đọc chứng từ (OCR)', hoa_don_mua: 'nguồn hoá đơn mua vào', soan_lenh_chi_vietqr: 'soạn lệnh chi VietQR',
+  siem: 'hệ thống giám sát an ninh', quan_tri_tai_khoan: 'hệ thống quản lý tài khoản', thong_bao_trong_app: 'thông báo trong ứng dụng',
+  tra_cuu_mst: 'tra cứu mã số thuế', tim_khoan_thieu_chung_tu: 'đối chiếu chứng từ chi phí',
+};
+export const tenCongCu = (cc: string | null) => (cc ? TEN_CONG_CU[cc] ?? cc.replace(/_/g, ' ') : 'công cụ');
+
 export type TrangThaiNut = 'cho' | 'can_nguoi' | 'chan' | 'xong' | 'tu_choi' | 'bo_qua';
 export interface BuocChay { tt: TrangThaiNut; bat_dau?: string; ket_thuc?: string; ket_qua?: string; ai_lam?: 'agent' | 'nguoi'; nhanh?: 'dat' | 'can_sua'; nguoi?: string }
 export type TrangThaiChay = 'dang' | 'can_ban' | 'chan' | 'xong' | 'dung';
@@ -46,7 +55,7 @@ export async function diTiep(d: DoThiHien, l0: LanChay, thucThi: ThucThi, gio: (
       b.bat_dau = gio();
       if (n.loai === 'kich_hoat') { b.tt = 'xong'; b.ket_thuc = b.bat_dau; continue; }
       if (n.lam === 'nguoi') { b.tt = 'can_nguoi'; continue; }
-      if (n.nhan === 'can_ket_noi') { b.tt = 'chan'; b.ket_qua = `Cần kết nối "${n.cong_cu}" — hoặc người làm tay bước này.`; continue; }
+      if (n.nhan === 'can_ket_noi') { b.tt = 'chan'; b.ket_qua = `Chưa kết nối ${tenCongCu(n.cong_cu)}. Nối ở bước này, hoặc để người làm tay bước này rồi chạy tiếp.`; continue; }
       try {
         b.ket_qua = (await thucThi(n)).slice(0, 600);
         b.tt = 'xong'; b.ai_lam = 'agent'; b.ket_thuc = gio();

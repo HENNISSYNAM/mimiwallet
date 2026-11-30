@@ -10,18 +10,18 @@ const bo = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ
 
 interface Doan { khoa: string; re: RegExp; ten: string; mo_ta: string; cong_cu: string; tac_dong?: TacDong }
 export const DOAN: Doan[] = [
-  { khoa: 'sao_ke', re: /quet sao ke|doc sao ke|keo sao ke|dong tien|thu chi/, ten: 'Đọc sao kê', mo_ta: 'Tóm tắt tiền vào, tiền ra của kỳ', cong_cu: 'doc_sao_ke' },
-  { khoa: 'bat_thuong', re: /bat thuong|nguoi nhan la|lua dao|doi so tai khoan|canh bao/, ten: 'Quét khoản bất thường', mo_ta: 'Đổi số tài khoản, người nhận lạ, vượt mức quen, tách nhỏ', cong_cu: 'quet_bat_thuong' },
-  { khoa: 'tra_trung', re: /tra trung|chi trung|trung (so tien|hoa don|khoan)/, ten: 'Tìm khoản chi trả trùng', mo_ta: 'Cùng người nhận và số tiền trong 7 ngày', cong_cu: 'tim_tra_trung' },
-  { khoa: 'hoa_don', re: /hoa don chua thu|cong no|qua han|nhac no|phai thu/, ten: 'Lập danh sách hoá đơn chưa thu', mo_ta: 'Hoá đơn bán ra chưa thu và quá hạn', cong_cu: 'hoa_don' },
-  { khoa: 'doi_soat', re: /doi chieu|doi soat|khop (tien|hoa don|sao ke)|tien ve khop/, ten: 'Đối soát tiền về với hoá đơn', mo_ta: 'Khớp tiền vào với hoá đơn chưa thu', cong_cu: 'doi_soat_sao_ke' },
-  { khoa: 'phan_loai', re: /phan loai|tien vao chua ro|chua phan loai/, ten: 'Đề xuất phân loại tiền vào', mo_ta: 'Khoản tiền vào chưa ai quyết', cong_cu: 'phan_loai_tien_vao' },
-  { khoa: 'thue', re: /thue|to khai|han nop|doanh thu/, ten: 'Xem lịch thuế', mo_ta: 'Mốc thuế kế tiếp và mức sẵn sàng của tờ khai', cong_cu: 'lich_thue' },
-  { khoa: 'bao_cao', re: /bao cao|tong hop|tom tat/, ten: 'Soạn báo cáo', mo_ta: 'Tóm tắt kết quả các bước trước', cong_cu: 'soan_van_ban' },
+  { khoa: 'sao_ke', re: /quet sao ke|doc sao ke|keo sao ke|dong tien|thu chi|cash ?flow|bank statement|statement/, ten: 'Đọc sao kê', mo_ta: 'Tóm tắt tiền vào, tiền ra của kỳ', cong_cu: 'doc_sao_ke' },
+  { khoa: 'bat_thuong', re: /bat thuong|nguoi nhan la|lua dao|doi so tai khoan|canh bao|unusual|suspicious|new payee|unknown payee|fraud/, ten: 'Quét khoản bất thường', mo_ta: 'Đổi số tài khoản, người nhận lạ, vượt mức quen, tách nhỏ', cong_cu: 'quet_bat_thuong' },
+  { khoa: 'tra_trung', re: /tra trung|chi trung|trung (so tien|hoa don|khoan)|duplicate/, ten: 'Tìm khoản chi trả trùng', mo_ta: 'Cùng người nhận và số tiền trong 7 ngày', cong_cu: 'tim_tra_trung' },
+  { khoa: 'hoa_don', re: /hoa don chua thu|cong no|qua han|nhac no|phai thu|overdue|unpaid invoice|receivable/, ten: 'Lập danh sách hoá đơn chưa thu', mo_ta: 'Hoá đơn bán ra chưa thu và quá hạn', cong_cu: 'hoa_don' },
+  { khoa: 'doi_soat', re: /doi chieu|doi soat|khop (tien|hoa don|sao ke)|tien ve khop|reconcil|match payments/, ten: 'Đối soát tiền về với hoá đơn', mo_ta: 'Khớp tiền vào với hoá đơn chưa thu', cong_cu: 'doi_soat_sao_ke' },
+  { khoa: 'phan_loai', re: /phan loai|tien vao chua ro|chua phan loai|classify|categori[sz]e/, ten: 'Đề xuất phân loại tiền vào', mo_ta: 'Khoản tiền vào chưa ai quyết', cong_cu: 'phan_loai_tien_vao' },
+  { khoa: 'thue', re: /thue|to khai|han nop|doanh thu|\btax\b|deadline|filing/, ten: 'Xem lịch thuế', mo_ta: 'Mốc thuế kế tiếp và mức sẵn sàng của tờ khai', cong_cu: 'lich_thue' },
+  { khoa: 'bao_cao', re: /bao cao|tong hop|tom tat|report|summar/, ten: 'Soạn báo cáo', mo_ta: 'Tóm tắt kết quả các bước trước', cong_cu: 'soan_van_ban' },
 ];
-const CO_GUI = /\bgui\b|\bemail\b/;
+const CO_GUI = /\bgui\b|\bemail\b|\bsend\b(?! me)/;
 const CO_DUYET = /duyet|xac nhan|dong y|kiem tra truoc/;
-const CO_LICH = /moi (sang|ngay|tuan|thang)|hang (tuan|ngay|thang)|dinh ky/;
+const CO_LICH = /moi (sang|ngay|tuan|thang)|hang (tuan|ngay|thang)|dinh ky|every (monday|tuesday|wednesday|thursday|friday|day|week|month|morning)|weekly|daily|monthly/;
 
 export function dungTuDoan(cau: string): { tieu_de: string; linh_vuc: 'tai_chinh' | 'thanh_toan' | 'bao_mat'; do_thi: DoThi; phu: string[] } | null {
   const c = bo(cau);

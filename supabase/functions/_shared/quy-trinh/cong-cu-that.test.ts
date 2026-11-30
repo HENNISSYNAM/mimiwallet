@@ -49,3 +49,12 @@ describe('công cụ thật của workflow', () => {
     expect(kq).toContain('Không có hoá đơn');
   });
 });
+
+import { tenCongCu } from './chay.ts';
+describe('thông báo công cụ chưa kết nối', () => {
+  it('không lộ mã nội bộ', () => {
+    expect(tenCongCu('doc_chung_tu')).toBe('bộ đọc chứng từ (OCR)');
+    expect(tenCongCu('cong_cu_la')).toBe('cong cu la');
+    expect(tenCongCu(null)).toBe('công cụ');
+  });
+});
