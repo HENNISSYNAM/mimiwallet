@@ -6,7 +6,7 @@
  */
 import { chuanHoa, type DoThi, type Nut, type TacDong } from './do-thi.ts';
 
-const bo = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+export const bo = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 interface Doan { khoa: string; re: RegExp; ten: string; mo_ta: string; cong_cu: string; tac_dong?: TacDong }
 export const DOAN: Doan[] = [
@@ -17,8 +17,12 @@ export const DOAN: Doan[] = [
   { khoa: 'doi_soat', re: /doi chieu|doi soat|khop (tien|hoa don|sao ke)|tien ve khop|reconcil|match payments/, ten: 'Đối soát tiền về với hoá đơn', mo_ta: 'Khớp tiền vào với hoá đơn chưa thu', cong_cu: 'doi_soat_sao_ke' },
   { khoa: 'phan_loai', re: /phan loai|tien vao chua ro|chua phan loai|classify|categori[sz]e/, ten: 'Đề xuất phân loại tiền vào', mo_ta: 'Khoản tiền vào chưa ai quyết', cong_cu: 'phan_loai_tien_vao' },
   { khoa: 'thue', re: /thue|to khai|han nop|doanh thu|\btax\b|deadline|filing/, ten: 'Xem lịch thuế', mo_ta: 'Mốc thuế kế tiếp và mức sẵn sàng của tờ khai', cong_cu: 'lich_thue' },
+  { khoa: 'luong', re: /bang luong|tra luong|tinh luong|cham cong|payroll|salary/, ten: 'Chuẩn bị bảng lương (đề xuất)', mo_ta: 'Soạn bảng lương để người duyệt; MIMI không trả lương', cong_cu: 'soan_van_ban', tac_dong: 'de_xuat' },
+  { khoa: 'nhac_khach', re: /nhac khach|nhac no khach|gui thu nhac|goi khach|goi dien|remind (the )?customer|payment reminder|dunning/, ten: 'Nhắc khách trả nợ', mo_ta: 'Gửi lời nhắc cho khách — là việc gửi ra ngoài nên luôn qua người duyệt trước', cong_cu: 'gmail', tac_dong: 'gui_ra_ngoai' },
   { khoa: 'bao_cao', re: /bao cao|tong hop|tom tat|report|summar/, ten: 'Soạn báo cáo', mo_ta: 'Tóm tắt kết quả các bước trước', cong_cu: 'soan_van_ban' },
 ];
+/** Mọi đoạn nhận ra được trong câu, theo thứ tự xuất hiện (dùng để so với những gì một mẫu thư viện phủ). */
+export const nhanDoan = (cau: string): Doan[] => { const c = bo(cau); return DOAN.map((d) => ({ d, vt: c.search(d.re) })).filter((x) => x.vt >= 0).sort((a, b) => a.vt - b.vt).map((x) => x.d); };
 const CO_GUI = /\bgui\b|\bemail\b|\bsend\b(?! me)/;
 const CO_DUYET = /duyet|xac nhan|dong y|kiem tra truoc/;
 const CO_LICH = /moi (sang|ngay|tuan|thang)|hang (tuan|ngay|thang)|dinh ky|every (monday|tuesday|wednesday|thursday|friday|day|week|month|morning)|weekly|daily|monthly/;
@@ -27,8 +31,8 @@ export function dungTuDoan(cau: string): { tieu_de: string; linh_vuc: 'tai_chinh
   const c = bo(cau);
   // Đoạn xuất hiện theo thứ tự người dùng viết: vị trí khớp đầu tiên của từng đoạn.
   const thay = DOAN.map((d) => ({ d, vt: c.search(d.re) })).filter((x) => x.vt >= 0).sort((a, b) => a.vt - b.vt);
-  // "báo cáo" luôn đứng sau các đoạn lấy số liệu
-  const sx = [...thay.filter((x) => x.d.khoa !== 'bao_cao'), ...thay.filter((x) => x.d.khoa === 'bao_cao')].map((x) => x.d);
+  // "báo cáo" luôn đứng sau các đoạn lấy số liệu; "nhắc khách" (gửi ra ngoài) đứng cuối trước cổng duyệt
+  const sx = [...thay.filter((x) => !['bao_cao', 'nhac_khach'].includes(x.d.khoa)), ...thay.filter((x) => x.d.khoa === 'bao_cao'), ...thay.filter((x) => x.d.khoa === 'nhac_khach')].map((x) => x.d);
   // Lấy danh sách hoá đơn chưa thu trước, rồi mới đối soát tiền về với nó.
   const iHd = sx.findIndex((d) => d.khoa === 'hoa_don'), iDs = sx.findIndex((d) => d.khoa === 'doi_soat');
   if (iHd > iDs && iDs >= 0) { const [h] = sx.splice(iHd, 1); sx.splice(iDs, 0, h); }
@@ -40,7 +44,7 @@ export function dungTuDoan(cau: string): { tieu_de: string; linh_vuc: 'tai_chinh
   const canh: { tu: string; den: string }[] = [];
   let truoc = 'kich';
   const them = (n: Nut) => { nut.push(n); canh.push({ tu: truoc, den: n.id }); truoc = n.id; };
-  for (const d of dsDoan) them({ id: d.khoa, loai: 'agent', ten: d.ten, mo_ta: d.mo_ta, ai_duoc: true, tac_dong: d.tac_dong ?? (d.khoa === 'bao_cao' ? 'de_xuat' : 'doc'), cong_cu: d.cong_cu });
+  for (const d of dsDoan) them({ id: d.khoa, loai: d.khoa === 'nhac_khach' ? 'thong_bao' : 'agent', ten: d.ten, mo_ta: d.mo_ta, ai_duoc: true, tac_dong: d.tac_dong ?? (d.khoa === 'bao_cao' ? 'de_xuat' : 'doc'), cong_cu: d.cong_cu });
   if (CO_GUI.test(c) || CO_DUYET.test(c)) {
     them({ id: 'duyet', loai: 'duyet', ten: 'Người duyệt', mo_ta: 'Xem kết quả trước khi đi tiếp', ai_duoc: false, tac_dong: 'doc', cong_cu: null });
     if (CO_GUI.test(c)) them({ id: 'gui', loai: 'thong_bao', ten: 'Gửi kết quả', mo_ta: 'Gửi báo cáo cho người nhận đã nêu (cần kết nối kênh gửi)', ai_duoc: true, tac_dong: 'gui_ra_ngoai', cong_cu: 'gmail' });

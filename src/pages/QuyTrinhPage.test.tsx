@@ -84,7 +84,7 @@ describe('không gian workflow một trang', () => {
     expect(screen.getByText('COSO 2013')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Áp dụng' }));
     await waitFor(() => expect(gia.pa).toHaveBeenCalledWith('q1', 'ai'));
-    fireEvent.click(screen.getByRole('button', { name: /Chốt & chạy/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Chốt & chạy|Chạy các bước sẵn sàng/ }));
     await waitFor(() => expect(gia.chay).toHaveBeenCalledWith('q1'));
     fireEvent.change(screen.getByLabelText('Nhắn MIMI để sửa workflow'), { target: { value: 'thêm bước CFO duyệt' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));

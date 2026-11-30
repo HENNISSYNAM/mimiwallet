@@ -1,0 +1,27 @@
+# Vì sao dựng / sửa workflow từ prompt không dùng được AI (điều tra 30/11/2026)
+
+## Kết luận
+Không phải do thiếu khoá, hết xu hay JSON sai khuôn. **Cả hai cổng mô hình mà `agentic-space` thử đều thất bại ở MỌI lần gọi:**
+
+| Cổng | Kết quả thật trong `lan_goi_mo_hinh` (22/11 → 30/11) |
+|---|---|
+| Amazon Bedrock `apac.amazon.nova-lite-v1:0` | HTTP **403** sau ~270 ms, mọi lần (khoá sandbox hết hạn / không đủ quyền) |
+| Stali `gpt-5.6-sol` | HTTP **504** sau đúng **25 000 ms**, mọi lần (chạm trần thời gian `taoHoi`) |
+| OpenRouter (`OPENROUTER_API_KEY` **có** trong secrets) | **không bao giờ được gọi** |
+
+Vì `chonCongMoHinh` chỉ trả MỘT cổng theo thứ tự ưu tiên (Stali → Lovable → OpenRouter) nên có khoá Stali là OpenRouter bị bỏ qua. Dòng chữ trong mã ("Production chạy OpenRouter") đã lỗi thời từ khi thêm `STALI_API_KEY` (26/09).
+
+## Đã kiểm lần lượt (theo yêu cầu)
+- (a) Biến môi trường: secret của Supabase dùng chung cho mọi hàm, nên `agentic-space` và `tro-ly` thấy cùng bộ (`BEDROCK_*`, `STALI_*`, `OPENROUTER_*`; không có `LOVABLE_API_KEY`). Không phải nguyên nhân.
+- (b) Xu: sổ `so_xu` của các công ty còn hàng trăm đến hàng nghìn xu. Không phải nguyên nhân.
+- (c) Timeout 25 giây: **đây là nguyên nhân với Stali** (504 đúng 25 s).
+- (d) JSON sai khuôn: chưa từng xảy ra vì chưa có phản hồi nào để đọc.
+
+## Sửa
+1. `cacCongMoHinh` (nha-cung-cap.ts): thử **tất cả** cổng có khoá, theo thứ tự OpenRouter → Lovable → Stali; `taoHoi` dùng danh sách này, trần mỗi lần 20 s.
+2. Lỗi nói rõ từng cổng: "không cổng mô hình nào trả lời (bedrock 403, openrouter …, stali 504)" hiện trong tin của workflow (cả dựng lẫn sửa) — hết thất bại im lặng.
+3. Sửa bằng lời có đường dự phòng không cần AI (`sua-bang-luat.ts`): "bỏ bước …", "thêm bước …"; luật cứng vẫn do `apPhuongAn` (gửi ra ngoài luôn qua người duyệt).
+4. Mẫu thư viện chỉ phủ một phần: tin đầu liệt kê việc **không** được phủ.
+
+## Chưa kiểm chứng được
+OpenRouter có trả lời trong 20 s với khoá hiện tại hay không: chưa thử gọi thật (cần deploy rồi tạo workflow bằng prompt và xem `lan_goi_mo_hinh`). Nếu OpenRouter cũng lỗi, tin trong workflow sẽ ghi mã lỗi từng cổng.

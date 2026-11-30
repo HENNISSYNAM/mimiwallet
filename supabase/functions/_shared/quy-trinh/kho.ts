@@ -12,7 +12,8 @@ import { cauDung, cauSua, docKetQuaDung, docKetQuaSua, LOI_NHAC_DUNG, LOI_NHAC_S
 import { diTiep, hieuSuat, lanChayMoi, nguoiXuLy, trangThai, type LanChay, type ThucThi } from './chay.ts';
 import { apThaoTac, docThaoTac } from './sua-tay.ts';
 import { chonMau, THU_VIEN } from './thu-vien.ts';
-import { dungTuDoan } from './dung-tu-doan.ts';
+import { dungTuDoan, nhanDoan } from './dung-tu-doan.ts';
+import { suaBangLuat } from './sua-bang-luat.ts';
 import { goiYDieuChinh } from './goi-y.ts';
 import { ketThuc, sauBuoc, sauNguoi, type DongNghiep } from './dong-nghiep.ts';
 import { docKetNoi, luuKetNoi, type KetNoi } from './ket-noi.ts';
@@ -103,10 +104,16 @@ export async function taoQuyTrinh(db: Db, userId: string, d: { company_id?: unkn
     company_id: cid, nguoi_tao: userId, tieu_de: kq.tieu_de, linh_vuc: kq.linh_vuc, cau_goc: cau, nguon, do_thi: kq.do_thi,
   }).select('*').single();
   if (error) throw new Error(`Không tạo được workflow: ${error.message}`);
+  // Mẫu thư viện chỉ phủ MỘT phần việc: nói rõ những việc bạn nêu mà workflow KHÔNG có (không chọn mẫu sai trong im lặng).
+  let thieuViec: string[] = [];
+  if (nguon === 'mau' && !phu.length && !mauChon) {
+    const congCuMau = new Set(kq.do_thi.nut.map((n) => n.cong_cu).filter(Boolean));
+    thieuViec = nhanDoan(cau).filter((dd) => !congCuMau.has(dd.cong_cu) && !kq!.do_thi.nut.some((n) => n.id === dd.khoa)).map((dd) => dd.ten);
+  }
   await ghiTin(db, data, 'nguoi', cau);
   await ghiTin(db, data, 'mimi',
     `${nguon === 'ai' ? `Đã dựng bằng AI (${cong})` : phu.length ? `Chưa dùng AI (${lyDoKhongAi}); đã ghép từ các bước có sẵn theo đúng việc bạn nêu: ${phu.join(', ')}` : `Đã dựng từ thư viện${goiY ? ` — ${goiY.khung}` : ''}${lyDoKhongAi ? ` (chưa dùng AI: ${lyDoKhongAi}; mẫu có thể chỉ phủ một phần việc, nhắn ở đây để thêm bước)` : ''}`} · ${TEN_LINH_VUC[kq.linh_vuc]} · ` +
-    `${moTaDem(kq.do_thi, 'nguoi_ai')}. Bấm bước để chỉnh, hoặc nhắn ở đây.`);
+    `${moTaDem(kq.do_thi, 'nguoi_ai')}. Bấm bước để chỉnh, hoặc nhắn ở đây.${thieuViec.length ? ` ⚠ Workflow này CHƯA phủ: ${thieuViec.join(', ')} — nhắn "thêm bước …" để bổ sung.` : ''}`);
   return String(data.id);
 }
 
@@ -138,12 +145,25 @@ export async function suaQuyTrinh(db: Db, userId: string, id: string, loiTho: un
   const { r } = await docRow(db, userId, id);
   const reset = choSua(r);
   await ghiTin(db, r, 'nguoi', loi);
-  if (!hoi) { await ghiTin(db, r, 'mimi', 'Chưa có mô hình AI để sửa bằng lời — bấm bước trên khung để chỉnh tay.'); return; }
+  // Có mô hình thì hỏi trước; không có / không trả lời / trả sai khuôn thì sửa bằng luật ("bỏ …", "thêm …") và NÓI RÕ LÝ DO.
   let kq: ReturnType<typeof docKetQuaSua> = null;
-  try { kq = docKetQuaSua((await hoi(LOI_NHAC_SUA, cauSua(r.do_thi, loi))).text); } catch { kq = null; }
-  if (!kq) { await ghiTin(db, r, 'mimi', 'Chưa sửa được theo lời này — workflow giữ nguyên. Thử nói cụ thể: thêm / bỏ / đổi bước nào.'); return; }
-  await capNhat(db, r.id, { ...reset, do_thi: kq.do_thi });
-  await ghiTin(db, r, 'mimi', `${kq.tra_loi} (${moTaDem(kq.do_thi, r.phuong_an)})`);
+  let lyDo = hoi ? '' : 'chưa có mô hình AI cho công ty này';
+  if (hoi) {
+    try { kq = docKetQuaSua((await hoi(LOI_NHAC_SUA, cauSua(r.do_thi, loi))).text); if (!kq) lyDo = 'mô hình trả sai khuôn'; }
+    catch (e) { kq = null; lyDo = e instanceof Error ? e.message.slice(0, 120) : 'mô hình không trả lời'; }
+  }
+  if (kq) {
+    await capNhat(db, r.id, { ...reset, do_thi: kq.do_thi });
+    await ghiTin(db, r, 'mimi', `${kq.tra_loi} (${moTaDem(kq.do_thi, r.phuong_an)})`);
+    return;
+  }
+  const luat = suaBangLuat(chuanHoa(r.do_thi), loi);
+  if (luat) {
+    await capNhat(db, r.id, { ...reset, do_thi: luat.do_thi });
+    await ghiTin(db, r, 'mimi', `Chưa dùng AI (${lyDo}). ${luat.tra_loi} (${moTaDem(luat.do_thi, r.phuong_an)})`);
+    return;
+  }
+  await ghiTin(db, r, 'mimi', `Chưa sửa được và workflow giữ nguyên — lý do: ${lyDo}; lời nhắn cũng chưa khớp cách sửa nào tôi làm được không cần AI. Thử nói rõ: "bỏ bước <tên>" hoặc "thêm bước <đọc sao kê / quét bất thường / hoá đơn chưa thu / xem lịch thuế / báo cáo / nhắc khách>", hoặc bấm bước trên khung để chỉnh tay.`);
 }
 
 export async function suaTay(db: Db, userId: string, id: string, b: Record<string, unknown>): Promise<void> {

@@ -73,7 +73,7 @@ async function docGiaoDich(db: Db, companyId: string, tu: string) {
   const laDemo = await congTyLaDemo(db, companyId);
   return await docHet((a, b) => locMinhHoa(db.from('transactions')
     .select('id, amount, type, transaction_date, merchant_name, counter_account_name, counter_account_number, payment_reference, is_synthetic')
-    .eq('company_id', companyId), laDemo).gte('transaction_date', tu).order('id', { ascending: true }).range(a, b), 'giao dịch') as Promise<Row[]>;
+    .eq('company_id', companyId), laDemo).gte('transaction_date', tu).order('id', { ascending: true }).range(a, b), 'giao dịch') as unknown as Row[];
 }
 async function docHoaDon(db: Db, companyId: string): Promise<HoaDonBan[]> {
   const laDemo = await congTyLaDemo(db, companyId);

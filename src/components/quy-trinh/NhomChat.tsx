@@ -51,7 +51,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
   const buoc = qt.trang_thai === 'nhap' ? {} : qt.lan_chay?.buoc ?? {};
   const viec = qt.do_thi.nut.filter((n) => n.loai !== 'kich_hoat');
   const canNguoi = viec.filter((n) => buoc[n.id]?.tt === 'can_nguoi');
-  const trangThai = dangChay ? 'Đang chạy' : qt.trang_thai === 'xong' ? 'Đã xong' : qt.trang_thai === 'dung' ? 'Đã dừng' : 'Bản nháp';
+  const trangThai = dangChay ? ({ can_ban: 'Chờ bạn', chan: 'Bị chặn' } as Record<string, string>)[qt.trang_thai_chay ?? ''] ?? 'Đang chạy' : qt.trang_thai === 'xong' ? 'Đã xong' : qt.trang_thai === 'dung' ? 'Đã dừng' : 'Bản nháp';
 
   return (
     <>

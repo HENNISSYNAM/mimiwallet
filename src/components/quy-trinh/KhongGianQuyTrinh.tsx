@@ -118,7 +118,7 @@ export default function KhongGianQuyTrinh({ id, onDong }: { id: string; onDong: 
         {dangChay ? <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{TEN_TT[qt.trang_thai_chay ?? 'dang']}</span> : (
           <button type="button" disabled={!!dang} onClick={() => void lam('chay', () => chayQuyTrinh(id))} className={NUT_CHINH}>
             {dang === 'chay' ? <Loader2 size={15} className="animate-spin" /> : qt.trang_thai === 'nhap' ? <Play size={15} /> : <RotateCw size={15} />}
-            {qt.trang_thai === 'nhap' ? 'Chốt & chạy' : 'Chạy lại'}
+            {canCauHinh > 0 ? `Chạy các bước sẵn sàng (${canCauHinh} bước cần nối)` : qt.trang_thai === 'nhap' ? 'Chốt & chạy' : 'Chạy lại'}
           </button>
         )}
         <button type="button" onClick={() => setMoChat((x) => !x)} className={`${NUT} max-md:hidden`} aria-pressed={moChat}>{moChat ? 'Ẩn chat' : 'Chat'}</button>

@@ -30,6 +30,12 @@ export function lanChayMoi(d: DoThiHien, bayGio: string): LanChay {
 }
 
 const XONG_HAN = new Set<TrangThaiNut>(['xong', 'bo_qua']);
+/**
+ * Bước agent CHỈ ĐỌC / ĐỀ XUẤT được đi tiếp dù một bước đứng trước bị `chan` (chưa kết nối / công cụ lỗi): các bước đọc dữ liệu độc lập
+ * nhau, một chỗ kẹt không nên làm cả workflow đứng im (30/11/2026). Bước có tác động (ghi, gửi, chuyển tiền…) và bước người / duyệt
+ * vẫn chờ bước kẹt được xử lý — luật cứng không đổi.
+ */
+const duocQuaChan = (n: NutHien) => n.lam === 'agent' && n.loai !== 'duyet' && (n.tac_dong === 'doc' || n.tac_dong === 'de_xuat');
 /** Cạnh vào `id` có "đi" không: bước trước đã xong VÀ (cạnh không nhãn, hoặc nhãn trùng nhánh bước duyệt đã chọn). */
 const canhDi = (l: LanChay, c: { tu: string; nhanh?: 'dat' | 'can_sua' }) => {
   const b = l.buoc[c.tu];
@@ -47,11 +53,12 @@ export async function diTiep(d: DoThiHien, l0: LanChay, thucThi: ThucThi, gio: (
       const b = l.buoc[id] ?? (l.buoc[id] = { tt: 'cho' });
       if (b.tt !== 'cho') continue;
       const vao = d.canh.filter((c) => c.den === id);
-      if (!vao.every((c) => XONG_HAN.has(l.buoc[c.tu]?.tt ?? 'cho'))) continue;
+      const n = d.nut.find((x) => x.id === id)!;
+      const qua = duocQuaChan(n);
+      if (!vao.every((c) => XONG_HAN.has(l.buoc[c.tu]?.tt ?? 'cho') || (qua && !c.nhanh && l.buoc[c.tu]?.tt === 'chan'))) continue;
       doi = true;
       // Mọi bước trước đã xong / bỏ qua mà không cạnh nào "đi" vào đây (nhánh không được chọn) → bỏ qua bước này.
-      if (vao.length && !vao.some((c) => canhDi(l, c))) { b.tt = 'bo_qua'; continue; }
-      const n = d.nut.find((x) => x.id === id)!;
+      if (vao.length && !vao.some((c) => canhDi(l, c) || (qua && !c.nhanh && l.buoc[c.tu]?.tt === 'chan'))) { b.tt = 'bo_qua'; continue; }
       b.bat_dau = gio();
       if (n.loai === 'kich_hoat') { b.tt = 'xong'; b.ket_thuc = b.bat_dau; continue; }
       if (n.lam === 'nguoi') { b.tt = 'can_nguoi'; continue; }
@@ -94,8 +101,10 @@ export function trangThai(d: DoThiHien, l: LanChay): TrangThaiChay {
   const bs = d.nut.map((n) => l.buoc[n.id]?.tt ?? 'cho');
   if (bs.includes('tu_choi')) return 'dung';
   if (bs.every((t) => t === 'xong' || t === 'bo_qua')) return 'xong';
-  if (bs.includes('can_nguoi')) return 'can_ban';
+  // Còn bước kẹt (chưa kết nối / công cụ lỗi) thì báo "chan" dù có bước khác đang chờ người — các bước đọc đã đi tiếp qua chỗ kẹt,
+  // nên không để nhãn "Chờ người" che mất việc chưa làm xong.
   if (bs.includes('chan')) return 'chan';
+  if (bs.includes('can_nguoi')) return 'can_ban';
   return 'dang';
 }
 
