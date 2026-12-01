@@ -38,6 +38,11 @@ export const NGUON_KY_THUAT: Record<string, NguonKyThuat[]> = {
   vao_lam: [ISO27001, BLLD],
   nghi_viec: [ISO27001, NIST_AC6, BLLD],
   tra_luong: [BLLD, COSO],
+  du_toan: [COSO, KINH_DIEN('Phê duyệt ngân sách theo hạn mức phân quyền')],
+  rfq: [COSO, KINH_DIEN('Sourcing / RFQ — so báo giá theo tổng chi phí sở hữu (TCO)')],
+  pr_po: [COSO, KINH_DIEN('Ma trận phân quyền phê duyệt (Delegation of Authority)')],
+  chiet_khau_som: [KINH_DIEN('Chiết khấu thanh toán sớm — kỹ thuật vốn lưu động'), COSO],
+  chong_tra_trung: [COSO, KINH_DIEN('Phát hiện thanh toán trùng và hoá đơn bất thường')],
 };
 
 /** Khi không rõ mẫu (workflow AI dựng / ghép đoạn): nguồn chung theo lĩnh vực. */
