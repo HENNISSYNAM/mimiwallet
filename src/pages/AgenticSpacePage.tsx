@@ -112,6 +112,7 @@ export default function AgenticSpacePage() {
         {khach
           ? <PhongChatMeo companyId={khach} nhom={(ds ?? []).filter((q) => q.company_id === khach).map((q) => ({ id: q.id, tieu_de: q.tieu_de }))}
               nhomMo={nhomMo} onChonNhom={chonNhom} onMoKhung={moKhung} moi={moi}
+              tenKhach={khachDs.find((k) => k.id === khach)?.ten ?? null}
               meoMo={meoMo} moiMoNgoai={moiMoNgoai} onChonMeo={(k) => datThamSo(k ? { meo: k } : {}, { replace: true })} onMoi={(v) => datThamSo(v ? { moi: '1' } : {}, { replace: true })} />
           : loi ? <p role="alert" className="text-sm text-destructive">{loi}</p> : <p className="text-sm text-muted-foreground">{ds === null ? 'Đang đọc…' : 'Chưa có công ty để trò chuyện.'}</p>}
       </div>

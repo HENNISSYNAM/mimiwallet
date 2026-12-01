@@ -18,6 +18,7 @@ import { cacCongMoHinh, chonCongMoHinh, coDo, nhaCungCapCua, type LanGoi } from 
 import { chonBedrock, congBedrock, goiCoDuPhong, type CongThu } from "../_shared/ai/bedrock.ts";
 import { docXuTruocLuot, truXuSauLuot } from "../_shared/xu/so-xu.ts";
 import { homNayVN } from "../_shared/van-phong/danh-muc.ts";
+import { congTyLaDemo } from "../_shared/minh-hoa.ts";
 import { cauHoiAi, docTraLoiAi, LOI_DAN_AI } from "../_shared/space/ai-phan-loai.ts";
 import type { CongCuAgent } from "../_shared/space/dong-co.ts";
 import { danhDauXong, docBangViec, docTinViec, huyViec, LoiSpace, taoViecSpace, tiepTucViec } from "../_shared/space/kho.ts";
@@ -47,15 +48,16 @@ function taoHoi(db: Db, mienPhi = false): (companyId: string) => HoiMoHinh | und
   // `mienPhi = true` CHỈ cho dựng / sửa workflow (lời nhắn không có số liệu khách): thử Groq → Cerebras (nếu có khoá) trước OpenRouter.
   // Mọi lượt có số liệu thật (chat với mèo, soạn văn bản, chạy bước) dùng `mienPhi = false`: KHÔNG qua cổng miễn phí (docs/AI_MIEN_PHI.md).
   // Không cổng nào trả lời thì dựng/sửa rơi về luật và nói rõ lý do từng cổng.
-  const dsCongMoHinh = cacCongMoHinh({
-    openrouter: Deno.env.get("OPENROUTER_API_KEY"),
-    ...(mienPhi ? {
-      groq: Deno.env.get("GROQ_API_KEY"), moHinhGroq: Deno.env.get("GROQ_MODEL"),
-      cerebras: Deno.env.get("CEREBRAS_API_KEY"), moHinhCerebras: Deno.env.get("CEREBRAS_MODEL"),
-    } : {}),
+  const dsAnToan = cacCongMoHinh({ openrouter: Deno.env.get("OPENROUTER_API_KEY") });
+  const dsCoMienPhi = cacCongMoHinh({
+    openrouter: Deno.env.get("OPENROUTER_API_KEY"), moHinhOpenRouterMienPhi: Deno.env.get("OPENROUTER_FREE_MODEL"),
+    groq: Deno.env.get("GROQ_API_KEY"), moHinhGroq: Deno.env.get("GROQ_MODEL"),
+    cerebras: Deno.env.get("CEREBRAS_API_KEY"), moHinhCerebras: Deno.env.get("CEREBRAS_MODEL"),
   });
+  // Cổng miễn phí được dùng khi: dựng / sửa workflow (không có số liệu khách) HOẶC công ty là cửa hàng minh hoạ (dữ liệu giả lập, không phải của ai).
+  const dsCongMoHinh = mienPhi ? dsCoMienPhi : dsAnToan;
   const bedrock = chonBedrock({ khoa: Deno.env.get("BEDROCK_API_KEY"), vung: Deno.env.get("BEDROCK_REGION"), mo_hinh: Deno.env.get("BEDROCK_MODEL") });
-  if (!bedrock && dsCongMoHinh.length === 0) return () => undefined;
+  if (!bedrock && dsCoMienPhi.length === 0) return () => undefined;
   return (companyId) => async (heThong, nguoiDung) => {
     const xu = await docXuTruocLuot(db, companyId, homNayVN(Date.now())).catch(() => null);
     if (!xu || xu.so_du < 1) throw new Error(xu ? "hết xu tháng này" : "chưa đọc được số xu");
@@ -66,9 +68,11 @@ function taoHoi(db: Db, mienPhi = false): (companyId: string) => HoiMoHinh | und
         if (error) console.error("ghi lần gọi mô hình:", error.message);
       });
     };
+    const laDemo = mienPhi ? false : await congTyLaDemo(db, companyId).catch(() => false);
+    const dsDung = laDemo ? dsCoMienPhi : dsCongMoHinh;
     const dsCong: CongThu[] = [
       ...(bedrock ? [{ ten_hien_thi: `Amazon Bedrock (${bedrock.mo_hinh})`, ncc: coDo(congBedrock(bedrock), "phan_tich", ghi), mo_hinh: bedrock.mo_hinh }] : []),
-      ...dsCongMoHinh.map((c) => ({ ten_hien_thi: `cổng ${c.ten}`, ncc: coDo(nhaCungCapCua(c), "phan_tich", ghi), mo_hinh: c.mo_hinh })),
+      ...dsDung.map((c) => ({ ten_hien_thi: `cổng ${c.ten}`, ncc: coDo(nhaCungCapCua(c), "phan_tich", ghi), mo_hinh: c.mo_hinh })),
     ];
     try {
       const r = await goiCoDuPhong(dsCong, [{ vai: "he_thong", noi_dung: heThong }, { vai: "nguoi_dung", noi_dung: nguoiDung }], 25_000);

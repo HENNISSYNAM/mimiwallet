@@ -17,6 +17,7 @@ import { taoTuMau, thuVien, type MauThuVien } from '@/lib/goiQuyTrinh';
 
 import CuocGoiMeo from '@/components/quy-trinh/CuocGoiMeo';
 import NhomChat from '@/components/quy-trinh/NhomChat';
+import { VanPhongMeo } from '@/components/quy-trinh/VanPhongMeo';
 import { khoaNgay, nhanNgay } from '@/lib/ngayChat';
 import { baoDoi, chuaDoc as chuaDocChung, docLs, ghiLs, KHOA_DA_DOC, KHOA_GHIM, useThanhBenMo } from '@/lib/danhBaMeo';
 import { docCoDem } from '@/lib/docCoDem';
@@ -32,7 +33,7 @@ const gio = (s: string) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 };
 
-export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMoKhung, moi, meoMo = null, moiMoNgoai = false, onChonMeo, onMoi }: {
+export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMoKhung, moi, tenKhach = null, meoMo = null, moiMoNgoai = false, onChonMeo, onMoi }: {
   companyId: string; nhom: { id: string; tieu_de: string }[];
   /** Nhóm workflow đang mở (trong cùng phòng); null = đang ở chat riêng hoặc màn chào. */
   nhomMo: string | null; onChonNhom: (id: string | null) => void;
@@ -40,6 +41,8 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
   onMoKhung: (id: string) => void;
   /** Khung "Nhóm mới" (mô tả việc + thư viện mẫu) hiện ở màn chào. */
   moi?: ReactNode;
+  /** Tên người / công ty để chào ở màn chào. */
+  tenKhach?: string | null;
   /** Mèo đang mở theo đường dẫn (`?meo=`) — chọn từ thanh bên Trò chuyện; null = không có. */
   meoMo?: string | null;
   /** Đang ở màn "Nhóm mới" theo đường dẫn (`?moi=1`). */
@@ -205,10 +208,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
           <div className="flex-1 space-y-5 overflow-y-auto p-4">
             <button type="button" onClick={() => datMoi(false)} aria-label="Về danh bạ" className="rounded-lg p-1.5 hover:bg-muted md:hidden"><ArrowLeft size={18} /></button>
             {loi && <p role="alert" className="mx-auto max-w-md text-center text-xs text-destructive">{loi}</p>}
-            <div className="mx-auto max-w-md text-center text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">Giao việc cho cả nhóm, hoặc nhắn riêng một mèo</p>
-              <p className="mt-1">Mô tả việc để MIMI lập nhóm workflow — các mèo làm, phản ứng với nhau, dừng lại hỏi bạn ở chỗ cần người quyết. Mỗi mèo lo một nghề; trò chuyện riêng không cần kết nối gì thêm.</p>
-            </div>
+            <VanPhongMeo ten={tenKhach} onChon={(k) => { onChonNhom(null); datMoi(false); datChon(k); }} />
             {moi}
           </div>
         ) : (

@@ -187,11 +187,17 @@ export const MO_HINH_CEREBRAS_MAC_DINH = 'llama-3.3-70b';
  * Tên mô hình OpenRouter cố định (không đọc OPENROUTER_MODEL). Không có khoá nào → danh sách rỗng, người gọi rơi về luật và nói rõ lý do.
  * Stali / Bedrock không nằm trong đường này (nhật ký lan_goi_mo_hinh: Stali 504 ở 25 s và 50 s, Bedrock 403).
  */
-export function cacCongMoHinh(env: { openrouter?: string | null; groq?: string | null; moHinhGroq?: string | null; cerebras?: string | null; moHinhCerebras?: string | null }): CongMoHinh[] {
+export function cacCongMoHinh(env: { openrouter?: string | null; groq?: string | null; moHinhGroq?: string | null; cerebras?: string | null; moHinhCerebras?: string | null; moHinhOpenRouterMienPhi?: string | null }): CongMoHinh[] {
   const ds: CongMoHinh[] = [];
   const ten = (m: string | null | undefined, mac: string) => (m && TEN_MO_HINH_STALI.test(m.trim()) ? m.trim() : mac);
   if (env.groq?.trim()) ds.push({ ten: 'groq', url: DIEM_GOI_GROQ, khoa: env.groq.trim(), mo_hinh: ten(env.moHinhGroq, MO_HINH_GROQ_MAC_DINH), dau_them: {} });
   if (env.cerebras?.trim()) ds.push({ ten: 'cerebras', url: DIEM_GOI_CEREBRAS, khoa: env.cerebras.trim(), mo_hinh: ten(env.moHinhCerebras, MO_HINH_CEREBRAS_MAC_DINH), dau_them: {} });
+  // Mô hình `:free` của OpenRouter chạy được KHÔNG cần nạp tín dụng (hạn mức nhỏ). Chỉ thêm khi người vận hành đặt tên mô hình; thử trước mô hình trả phí.
+  const mf = env.moHinhOpenRouterMienPhi?.trim();
+  if (env.openrouter?.trim() && mf && TEN_MO_HINH.test(mf) && mf.endsWith(':free')) {
+    const x = chonCongMoHinh({ openrouter: env.openrouter, moHinhOpenRouter: mf });
+    if (x) ds.push(x);
+  }
   const or = chonCongMoHinh({ openrouter: env.openrouter, moHinhOpenRouter: MO_HINH_WORKFLOW });
   if (or) ds.push(or);
   return ds;
