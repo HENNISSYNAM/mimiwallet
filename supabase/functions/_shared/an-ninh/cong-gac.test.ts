@@ -36,6 +36,7 @@ const TAT_JWT_DUOC_PHEP: Record<string, string> = {
   'cas-webhook': 'Cas gửi khoá trong URL, không có JWT',
   'tac-tu': 'agent gọi bằng khoá agent',
   mcp: 'client MCP gọi bằng khoá MCP của kế toán (22/11/2026: bàn kế toán)',
+  'mcp-chi': 'client MCP của agent gọi bằng khoá agent (ví cho agent, 01/12/2026)',
   'nap-kho-luat': 'bộ nạp kho dùng mã nạp riêng',
   'ai-trung-gian': 'máy chủ MIMI gọi sang dự án Lovable Cloud bằng mã bí mật chung',
 };
@@ -56,7 +57,7 @@ describe('cổng gác: edge function', () => {
   });
 
   it('chỗ nhận khoá từ bên ngoài đều có chống dò khoá', () => {
-    for (const ten of ['cas-webhook', 'bank-webhook', 'tac-tu', 'nap-kho-luat', 'mcp']) {
+    for (const ten of ['cas-webhook', 'bank-webhook', 'tac-tu', 'nap-kho-luat', 'mcp', 'mcp-chi']) {
       const ma = readFileSync(join(FN, ten, 'index.ts'), 'utf8');
       expect(ma, ten).toMatch(/daBiKhoaViSai\(/);
       expect(ma, ten).toMatch(/ghiLanSai\(/);

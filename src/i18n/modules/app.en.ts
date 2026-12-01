@@ -105,6 +105,8 @@ const m = {
         caiDatCs: 'Policy settings',
         chinhSach: 'Policies',
         taoYc: 'Create spend request',
+        camKetTieuDe: 'Wallet for AI agents',
+        camKet: 'An agent only holds its own key. Your account number never reaches the agent. By default every payment waits for your approval (you can let small ones through faster), and MIMI never moves money: money only leaves when you pay it yourself in your banking app.',
         taoYcNgan: 'New request',
       },
       coCanhBao: 'has warnings',

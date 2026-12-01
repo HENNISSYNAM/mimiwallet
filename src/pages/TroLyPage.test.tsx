@@ -90,7 +90,7 @@ const TRA_LOI: TraLoi = {
       { khoa: 'tu_choi:y1', loai: 'tu_choi_yeu_cau', nhan: 'Từ chối', mo_ta: 'Từ chối khoản 2.000.000 ₫.', tham_so: { yeu_cau_id: 'y1', ghi_chu: 'Từ chối qua MIMI Assistant.' } },
     ],
     nguon: [{ ten: 'Yêu cầu chi', mo_ta: 'Ghi ở máy chủ MIMI.' }],
-    // 16/11/2026: /dashboard/tac-tu đóng băng — máy chủ vẫn gợi ý, giao diện không mời mở; trang còn sống thì vẫn hiện.
+    // 01/12/2026: /dashboard/tac-tu mở lại — gợi ý của máy chủ hiện thành liên kết như mọi trang còn sống.
     trang: [{ nhan: 'Mở danh sách yêu cầu chi', duong_dan: '/dashboard/tac-tu?tab=yeu-cau' }, { nhan: 'Mở Dòng tiền', duong_dan: '/dashboard/cashflow' }],
   }],
 };
@@ -259,7 +259,8 @@ describe('MIMI Assistant — hỏi đáp', () => {
     expect(within(bang).getByText('14/09/2026')).toBeTruthy();
     expect(screen.getByLabelText('MIMI đã làm gì').textContent).toContain('Đã đọc: Yêu cầu chi.');
     expect(document.body.textContent).toContain('Nguồn: Yêu cầu chi');
-    expect(screen.queryByRole('link', { name: 'Mở danh sách yêu cầu chi' })).toBeNull();
+    // 01/12/2026: /dashboard/tac-tu mở lại — lối đi từ câu trả lời sang danh sách yêu cầu chi phải hiện.
+    expect(screen.getByRole('link', { name: 'Mở danh sách yêu cầu chi' }).getAttribute('href')).toBe('/dashboard/tac-tu?tab=yeu-cau');
     expect(screen.getByRole('link', { name: 'Mở Dòng tiền' }).getAttribute('href')).toBe('/dashboard/cashflow');
   });
 

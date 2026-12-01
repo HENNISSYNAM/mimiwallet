@@ -61,6 +61,21 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.mimiwallet.online/san-pham/kiem-soat-agent</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.mimiwallet.online/san-pham/duyet-chi</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.mimiwallet.online/san-pham/chong-chuyen-nham</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.mimiwallet.online/san-pham/hoa-don-qr</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -77,6 +92,11 @@
   </url>
   <url>
     <loc>https://www.mimiwallet.online/san-pham/hai-cach-tinh-thue</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.mimiwallet.online/san-pham/mcp-api</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -112,6 +132,11 @@
   </url>
   <url>
     <loc>https://www.mimiwallet.online/kham-pha/demo</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.mimiwallet.online/kham-pha/agent-ai</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

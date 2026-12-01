@@ -44,10 +44,15 @@ describe('danh mục công cụ', () => {
     // 22/11/2026: gộp danh mục — doanh thu xác minh và cơ hội phát triển vào Vay vốn; bỏ Báo cáo thu chi (trùng tab Tổng quan).
     expect(CONG_CU_MAC_DINH.slice(1, 3)).toEqual(['vay_von', 'thieu_chung_tu']);
     // Công cụ đóng băng không được ghim sẵn (ghim thì người dùng mở ra trang "Tạm dừng").
-    for (const k of ['kiem_truoc_khi_chuyen', 'kiem_soat_agent', 'chinh_sach_chi', 'soan_giay_to', 'dang_ky_kinh_doanh']) {
+    for (const k of ['kiem_truoc_khi_chuyen', 'soan_giay_to', 'dang_ky_kinh_doanh']) {
       expect(CONG_CU_MAC_DINH, k).not.toContain(k);
       expect(CONG_CU_THEO_KHOA[k], k).toBeUndefined();
     }
+    // 01/12/2026: ví cho agent AI mở lại — có trong kho, KHÔNG ghim sẵn (giữ ngách kế toán dịch vụ), và trỏ tới trang có thật.
+    expect(CONG_CU_THEO_KHOA.kiem_soat_agent?.ten).toBe('Ví cho agent AI');
+    expect(CONG_CU_THEO_KHOA.kiem_soat_agent?.dich).toBe('/dashboard/tac-tu');
+    expect(CONG_CU_THEO_KHOA.chinh_sach_chi?.dich).toBe('/dashboard/chinh-sach');
+    expect(CONG_CU_MAC_DINH).not.toContain('kiem_soat_agent');
     expect(CONG_CU_MAC_DINH.length).toBeLessThanOrEqual(SO_CONG_CU_TOI_DA);
   });
 
@@ -92,13 +97,13 @@ describe('danh mục công cụ', () => {
   it('gợi ý công cụ theo khảo sát: đúng ngành, chỉ công cụ có thật, tối đa 6', () => {
     const ho = congCuGoiY({ loai_nguoi_nop: 'ho_kinh_doanh', nhom_nganh: ['noi_dung_so'], kenh: 'tmdt_khong_thanh_toan', nganh_dac_thu: 'khong' });
     // Việc ra tiền đứng đầu (tờ khai, bán tại quầy, hồ sơ vay); công cụ đóng băng (chi phí AI, kiểm trước khi chuyển,
-    // chính sách chi, kiểm soát agent) không được gợi ý.
+    // chính sách chi, kiểm soát agent — mở lại 01/12/2026 nhưng không nằm trong bộ gợi ý theo khảo sát) không được gợi ý.
     expect(ho).toEqual(['soan_to_khai', 'vay_von', 'thieu_chung_tu', 'lien_ket_ngan_hang']);
     const dn = congCuGoiY({ loai_nguoi_nop: 'doanh_nghiep', nhom_nganh: ['dich_vu'], kenh: null, nganh_dac_thu: null });
     expect(dn).toEqual(['soan_to_khai', 'vay_von', 'thieu_chung_tu', 'hoa_don_ban', 'lien_ket_ngan_hang']);
     const nhieu = congCuGoiY({ loai_nguoi_nop: 'doanh_nghiep', nhom_nganh: ['noi_dung_so', 'dich_vu', 'khac'], kenh: 'tmdt_co_thanh_toan', nganh_dac_thu: 'cho_thue_bat_dong_san' });
     expect(nhieu.length).toBe(6);
-    for (const k of ['kiem_truoc_khi_chuyen', 'chinh_sach_chi', 'kiem_soat_agent']) expect(nhieu, k).not.toContain(k);
+    expect(nhieu).not.toContain('kiem_truoc_khi_chuyen');
     for (const k of nhieu) expect(CONG_CU_THEO_KHOA[k], k).toBeTruthy();
   });
 });

@@ -32,8 +32,9 @@ describe('trang sản phẩm và giải pháp', () => {
   // 28/09/2026: gỡ trang Chi phí AI (đang xây) và Hoá đơn điện tử (Casso chưa bật trên production) → 10.
   // 16/11/2026: đóng băng 4 trang sản phẩm + 5 trang giải pháp về agent chi tiền / danh bạ khách; thêm 3 trang bán được → 9 và 4.
   // 21/11/2026: bỏ bán tại quầy (POS) và các trang đóng băng — xoá hẳn, không còn đóng băng.
-  it('đủ 8 trang sản phẩm và 4 trang giải pháp, không trùng đường dẫn', () => {
-    expect(TRANG_SAN_PHAM).toHaveLength(8);
+  // 01/12/2026: mở lại 4 trang ví cho agent (kiểm soát agent, duyệt chi, chống chuyển nhầm, MCP & API) → 12.
+  it('đủ 12 trang sản phẩm và 4 trang giải pháp, không trùng đường dẫn', () => {
+    expect(TRANG_SAN_PHAM).toHaveLength(12);
     expect(TRANG_GIAI_PHAP).toHaveLength(4);
     const duong = TAT_CA_TRANG.map(duongDanTrang);
     expect(new Set(duong).size).toBe(duong.length);
@@ -82,7 +83,7 @@ describe('đóng băng đợt 2 (16/11/2026) và bốn trang MIMI bán', () => {
     const dongBang = TRANG_NOI_DUNG_DONG_BANG.map(duongDanTrang).sort();
     // 21/11/2026: bỏ bán tại quầy (POS) và các trang đóng băng — xoá hẳn, không còn đóng băng.
     expect(dongBang).toEqual([]);
-    for (const d of ['/san-pham/kiem-soat-agent', '/san-pham/ban-tai-quay', '/giai-phap/phan-mem-ai']) expect(timTrang(d), d).toBeUndefined();
+    for (const d of ['/san-pham/ban-tai-quay', '/giai-phap/phan-mem-ai']) expect(timTrang(d), d).toBeUndefined();
     for (const d of dongBang) {
       expect(daDongBang(d), d).toBe(true);
       expect(timTrang(d), d).toBeUndefined();
@@ -138,5 +139,37 @@ describe('các menu không trùng nhau', () => {
 
   it('không lặp lại liên kết đã có sẵn trên thanh (Bảng giá, Bắt đầu miễn phí)', () => {
     expect(tatCaMuc.map((m) => m.href).filter((h) => h === '#pricing' || h === '/register')).toEqual([]);
+  });
+});
+
+describe('ví cho agent AI mở lại (01/12/2026)', () => {
+  const BON_TRANG_AGENT = ['/san-pham/kiem-soat-agent', '/san-pham/duyet-chi', '/san-pham/chong-chuyen-nham', '/san-pham/mcp-api'];
+
+  it('bốn trang có mặt, chạy thật, không đóng băng và có trong menu Sản phẩm', () => {
+    const menu = tatCaLienKetMenu();
+    for (const d of BON_TRANG_AGENT) {
+      expect(timTrang(d), d).toBeDefined();
+      expect(timTrang(d)!.trangThai, d).toBe('dang-chay');
+      expect(daDongBang(d), d).toBe(false);
+      expect(menu, d).toContain(d);
+    }
+  });
+
+  it('không nói quá: khoá agent không bị gọi là token mạng thanh toán, và trang nói rõ MIMI không chuyển tiền', () => {
+    for (const d of BON_TRANG_AGENT) {
+      const chu = JSON.stringify(timTrang(d));
+      // Chỉ được nhắc Visa/Mastercard để PHỦ NHẬN.
+      if (/visa|mastercard/i.test(chu)) expect(chu, d).toMatch(/không (phải token|tích hợp)/i);
+      expect(chu, d).not.toMatch(/token mạng thanh toán(?!.*không)/i);
+    }
+    const ksa = JSON.stringify(timTrang('/san-pham/kiem-soat-agent'));
+    expect(ksa).toMatch(/MIMI không chuyển tiền/);
+    expect(ksa).toMatch(/không bao giờ nhận số tài khoản/);
+  });
+
+  it('trang MCP chỉ đúng cửa mcp-chi và đúng bốn công cụ có thật', () => {
+    const t = JSON.stringify(timTrang('/san-pham/mcp-api'));
+    expect(t).toContain('/functions/v1/mcp-chi');
+    for (const ten of ['xem_chinh_sach', 'xin_chi', 'xem_yeu_cau', 'tra_ma_ngan_hang']) expect(t).toContain(ten);
   });
 });

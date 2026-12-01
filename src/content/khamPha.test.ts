@@ -20,9 +20,10 @@ describe('trang chủ gọn + trang Khám phá', () => {
     }
   });
 
-  it('trang Khám phá về agent chi tiền đã đóng băng, không còn trong danh sách hiện', () => {
-    expect(TRANG_KHAM_PHA.map((t) => t.slug)).not.toContain('agent-ai');
-    expect(TRANG_KHAM_PHA_DONG_BANG.map((t) => t.slug)).toEqual(['agent-ai']);
+  // 01/12/2026: /kham-pha/agent-ai mở lại (ví cho agent AI) — không còn trang Khám phá nào đóng băng.
+  it('trang Khám phá về agent chi tiền đã mở lại, không còn trang đóng băng', () => {
+    expect(TRANG_KHAM_PHA.map((t) => t.slug)).toContain('agent-ai');
+    expect(TRANG_KHAM_PHA_DONG_BANG).toEqual([]);
   });
 
   it('mỗi trang Khám phá có đăng ký ở cuối, slug không trùng', () => {

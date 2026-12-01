@@ -106,6 +106,8 @@ const m = {
         chinhSach: 'Chính sách',
         taoYc: 'Tạo yêu cầu chi',
         taoYcNgan: 'Tạo yêu cầu',
+        camKetTieuDe: 'Ví cho agent AI',
+        camKet: 'Agent chỉ giữ khoá của riêng nó. Số tài khoản của bạn không bao giờ đến agent. Mặc định mọi khoản chi chờ bạn duyệt (khoản nhỏ có thể cho qua nhanh nếu bạn đặt), và MIMI không chuyển tiền: tiền chỉ đi khi bạn tự trả bằng app ngân hàng.',
       },
       coCanhBao: 'có cảnh báo',
       tq: {

@@ -17,9 +17,16 @@
 // đã xác minh, văn phòng kế toán, giới thiệu ngân hàng có đồng ý. Kiểm soát chi của agent (kiểm soát agent, chính sách chi,
 // kiểm trước khi chuyển), Soạn giấy tờ và Đăng ký kinh doanh đóng băng. Bảng, máy chủ `tac-tu`/`chinh-sach`/`kiem-chuyen-tien`,
 // `giay-to`, `dang-ky-kinh-doanh` giữ nguyên.
+// 01/12/2026: MỞ LẠI ví cho agent AI — `kiem_soat_agent`, `chinh_sach_chi`, trang /dashboard/tac-tu, /dashboard/chinh-sach,
+// /san-pham/{kiem-soat-agent,duyet-chi,chong-chuyen-nham,mcp-api}, /kham-pha/agent-ai. Lý do: ví cho agent (agent cần chi tiền
+// nhưng không cầm số tài khoản/thẻ thật) là lõi bài thi MoMo TechDay / Cyberport AI Agent Challenge. Mã giữ nguyên từ trước;
+// giao diện (TacTuPage, ChinhSachChiPage, TaoAgentHoiThoai, lib/tacTu…) khôi phục từ lịch sử git. Luật không đổi: MIMI không
+// giữ tiền, không chuyển tiền; "đã duyệt" chỉ trả LỆNH TRẢ VietQR cho người tự trả.
+// Vẫn đóng băng: /tri-tue-nhan-tao (trang đã xoá), 4 trang /giai-phap/* dựng quanh agent (nội dung đã xoá), kiem_truoc_khi_chuyen
+// (công cụ; trang vẫn mở từ Quầy Tin).
 export const CONG_CU_DONG_BANG = new Set([
   'khach_hang', 'chi_phi_ai', 'model_re_hon',
-  'kiem_truoc_khi_chuyen', 'kiem_soat_agent', 'chinh_sach_chi', 'soan_giay_to', 'dang_ky_kinh_doanh',
+  'kiem_truoc_khi_chuyen', 'soan_giay_to', 'dang_ky_kinh_doanh',
 ]);
 
 /**
@@ -31,7 +38,6 @@ export const NHOM_NANG_LUC_DONG_BANG: ReadonlySet<string> = new Set(['ai_token']
 /** Việc máy chủ đưa lên màn đầu nhưng thuộc tính năng đóng băng. */
 export const VIEC_DONG_BANG: ReadonlySet<string> = new Set(['ngan_sach_ai']);
 
-const LY_DO_AGENT = 'Kiểm soát chi của agent tạm dừng để MIMI tập trung vào thuế, bán tại quầy, hồ sơ vay và văn phòng kế toán. Agent, chính sách và nhật ký cũ vẫn được giữ nguyên.';
 const LY_DO_GON = 'Tính năng này tạm dừng để MIMI tập trung vào thuế, bán tại quầy, hồ sơ vay và văn phòng kế toán. Dữ liệu cũ vẫn được giữ nguyên.';
 const LY_DO_CONG_KHAI = 'Trang này tạm dừng: MIMI giờ tập trung vào khai thuế cho hộ kinh doanh, bán tại quầy, hồ sơ vay và văn phòng kế toán.';
 
@@ -44,9 +50,7 @@ export const TRANG_DONG_BANG: Record<string, { ten: string; ly_do: string }> = {
     ten: 'Chi phí AI',
     ly_do: 'Theo dõi chi phí AI tạm dừng để MIMI tập trung vào thuế, bán tại quầy, dòng tiền và hồ sơ vay. Dữ liệu cũ vẫn được giữ nguyên.',
   },
-  // ── Đợt 2, 16/11/2026: kiểm soát chi của agent ──
-  '/dashboard/tac-tu': { ten: 'Kiểm soát agent', ly_do: LY_DO_AGENT },
-  '/dashboard/chinh-sach': { ten: 'Chính sách chi', ly_do: LY_DO_AGENT },
+  // 01/12/2026: '/dashboard/tac-tu' (Kiểm soát agent) và '/dashboard/chinh-sach' (Chính sách chi) MỞ LẠI — xem đầu tệp.
   // 20/11/2026: '/dashboard/kiem-truoc-khi-chuyen' MỞ LẠI làm "Soát trước khi chi" của Quầy Tin (MoMo TechDay).
   // Chỉ mở trang; khoá công cụ `kiem_truoc_khi_chuyen` vẫn nằm trong CONG_CU_DONG_BANG
   // nên kho công cụ chung không ghim/gợi ý nó.
@@ -54,13 +58,8 @@ export const TRANG_DONG_BANG: Record<string, { ten: string; ly_do: string }> = {
   '/dashboard/giay-to': { ten: 'Soạn giấy tờ', ly_do: LY_DO_GON },
   '/dashboard/dang-ky-kinh-doanh': { ten: 'Đăng ký kinh doanh', ly_do: LY_DO_GON },
   '/khao-sat-gia': { ten: 'Khảo sát giá', ly_do: 'Khảo sát giá đã đóng. Cảm ơn bạn đã quan tâm tới MIMI.' },
-  // ── Đợt 2: trang công khai dựng quanh việc agent chi tiền ──
+  // ── Đợt 2: trang công khai dựng quanh việc agent chi tiền (01/12/2026: bốn trang /san-pham/* và /kham-pha/agent-ai đã mở lại) ──
   '/tri-tue-nhan-tao': { ten: 'Trí tuệ nhân tạo', ly_do: LY_DO_CONG_KHAI },
-  '/kham-pha/agent-ai': { ten: 'AI chi tiêu theo luật của bạn', ly_do: LY_DO_CONG_KHAI },
-  '/san-pham/kiem-soat-agent': { ten: 'Kiểm soát agent', ly_do: LY_DO_CONG_KHAI },
-  '/san-pham/duyet-chi': { ten: 'Duyệt chi', ly_do: LY_DO_CONG_KHAI },
-  '/san-pham/chong-chuyen-nham': { ten: 'Chống chuyển nhầm', ly_do: LY_DO_CONG_KHAI },
-  '/san-pham/mcp-api': { ten: 'MCP & API cho agent', ly_do: LY_DO_CONG_KHAI },
   '/giai-phap/startup-cong-nghe': { ten: 'Startup & công ty công nghệ', ly_do: LY_DO_CONG_KHAI },
   '/giai-phap/doanh-nghiep-nho-va-vua': { ten: 'Doanh nghiệp nhỏ và vừa', ly_do: LY_DO_CONG_KHAI },
   '/giai-phap/agency-quang-cao': { ten: 'Agency & quảng cáo', ly_do: LY_DO_CONG_KHAI },

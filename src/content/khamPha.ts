@@ -22,7 +22,7 @@ const TRANG_KHAM_PHA_DAY_DU: TrangKhamPha[] = [
 
 /**
  * Trang người đọc thấy (menu, sitemap, thanh chuyển trang). 16/11/2026: /kham-pha/agent-ai (agent chi tiền theo luật)
- * đóng băng (`lib/dongBang.ts`) — giữ cấu hình ở trên, đường dẫn cũ hiện trang tạm dừng.
+ * đóng băng (`lib/dongBang.ts`); 01/12/2026 mở lại (ví cho agent AI).
  */
 export const TRANG_KHAM_PHA: TrangKhamPha[] = TRANG_KHAM_PHA_DAY_DU.filter((t) => !daDongBang(`/kham-pha/${t.slug}`));
 

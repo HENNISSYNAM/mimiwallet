@@ -284,3 +284,49 @@ describe('kiểm soát nâng cao (11/10/2026)', () => {
     expect(maLyDo(r.body)).toContain('NGOAI_KHUNG_GIO');
   });
 });
+
+describe('KHÔNG LỘ thông tin thật của chủ cho agent (01/12/2026)', () => {
+  const NGUON = '9990001112'; // số tài khoản NGUỒN của chủ: không được xuất hiện trong bất kỳ phản hồi nào
+  const KEY_TOI_DA = ['id', 'ma_yeu_cau', 'trang_thai', 'so_tien', 'nhom_chi', 'muc_dich', 'ly_do', 'ma_tham_chieu', 'tao_luc', 'lenh_tra', 'da_chi'];
+
+  it('mọi phản hồi (xem chính sách, xin chi đủ 3 kết cục, xem yêu cầu, trùng lặp) không chứa khoá, băm khoá, số tài khoản nguồn, công ty, người duyệt', async () => {
+    const m = await moiTruong();
+    const bam = String(m.db.bang.tac_tu[0].khoa_bam);
+    const thu: Array<[string, { status: number; body: Dong }]> = [];
+    thu.push(['xem_chinh_sach', await m.goi('xem_chinh_sach')]);
+    const duyet = await m.goi('xin_chi', xin({ ma_yeu_cau: 'a1' }));
+    thu.push(['duyet', duyet]);
+    thu.push(['cho_duyet', await m.goi('xin_chi', xin({ so_tien: 3_000_000, ma_yeu_cau: 'a2' }))]);
+    thu.push(['tu_choi', await m.goi('xin_chi', xin({ so_tien: 6_000_000, ma_yeu_cau: 'a3' }))]);
+    thu.push(['trung_lap', await m.goi('xin_chi', xin({ ma_yeu_cau: 'a1' }))]);
+    thu.push(['xem_yeu_cau', await m.goi('xem_yeu_cau', { id: duyet.body.yeu_cau.id })]);
+    thu.push(['sai_khoa', await m.goi('xem_chinh_sach', {}, 'mimi_ak_sai')]);
+    // Gài các cột "thật" vào dòng đã lưu: raApi phải là danh sách trắng, không phải "trả cả dòng".
+    for (const y of m.db.bang.yeu_cau_chi) Object.assign(y, { tai_khoan_nguon: NGUON, nguoi_quyet: 'user-chu-bi-mat', company_id: m.company_id });
+    thu.push(['xem_yeu_cau_sau_gai', await m.goi('xem_yeu_cau', { id: duyet.body.yeu_cau.id })]);
+    thu.push(['trung_lap_sau_gai', await m.goi('xin_chi', xin({ ma_yeu_cau: 'a1' }))]);
+
+    for (const [ten, r] of thu) {
+      const s = JSON.stringify(r.body);
+      expect(s, ten).not.toContain(m.khoa);
+      expect(s, ten).not.toContain(bam);
+      expect(s, ten).not.toContain(NGUON);
+      expect(s, ten).not.toContain('khoa_bam');
+      expect(s, ten).not.toContain('khoa_hien');
+      expect(s, ten).not.toContain('company_id');
+      expect(s, ten).not.toContain('user-chu-bi-mat');
+      const yc = r.body.yeu_cau;
+      if (yc) for (const k of Object.keys(yc)) expect(KEY_TOI_DA, `${ten}: trường lạ "${k}"`).toContain(k);
+    }
+  });
+
+  it('lệnh trả chỉ mang tài khoản NGƯỜI NHẬN (khoản chủ đã duyệt/khai), không có trường nguồn', async () => {
+    const m = await moiTruong();
+    const yc = (await m.goi('xin_chi', xin())).body.yeu_cau;
+    expect(Object.keys(yc.lenh_tra).sort()).toEqual(
+      ['ghi_chu', 'het_han_luc', 'ngan_hang_bin', 'noi_dung_chuyen_khoan', 'so_tai_khoan', 'so_tien', 'ten_nguoi_nhan'],
+    );
+    expect(yc.lenh_tra.so_tai_khoan).toBe('2431122002');
+    expect(yc.lenh_tra.ghi_chu).toContain('MIMI không chuyển tiền');
+  });
+});

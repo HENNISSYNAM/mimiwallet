@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Building2, Calculator, ChevronDown, FileText, Handshake, Landmark, Lock, Plug, QrCode, Receipt, Store, type LucideIcon } from 'lucide-react';
+import { Bell, Bot, Building2, Calculator, ShieldCheck, ChevronDown, FileText, Handshake, Landmark, Lock, Plug, QrCode, Receipt, Store, type LucideIcon } from 'lucide-react';
 import mimiLogo from '@/assets/mimi-cat.png';
 import sokhcnLogo from '@/assets/logos/sokhcn.png';
 import { CONTACT } from '@/config/company';
@@ -88,6 +88,14 @@ const MENU_SAN_PHAM: CauHinhMenu = {
         { icon: Receipt, ten: { vi: 'Chứng từ chi phí', en: 'Expense records', ko: '비용 증빙', zh: '费用凭证' }, mo: { vi: 'Sổ chi phí kèm nguồn từng dòng', en: 'Every line with its source', ko: '모든 항목에 출처 표시', zh: '每一行都附有来源' }, href: '/san-pham/chung-tu-chi-phi' },
         { icon: Landmark, ten: { vi: 'Đối soát sao kê', en: 'Statement matching', ko: '거래내역 대조', zh: '银行流水对账' }, mo: { vi: 'Khớp tiền theo mã tham chiếu', en: 'Match money by reference code', ko: '참조 코드로 입금 대조', zh: '按参考码匹配款项' }, href: '/san-pham/doi-soat-sao-ke' },
         { icon: QrCode, ten: { vi: 'Hoá đơn kèm mã QR', en: 'QR invoices', ko: 'QR 인보이스', zh: '二维码发票' }, mo: { vi: 'Tự khớp khi tiền về', en: 'Reconcile when money arrives', ko: '입금되면 자동 대조', zh: '款项到账时自动对账' }, href: '/san-pham/hoa-don-qr' },
+      ],
+    }, {
+      tieuDe: { vi: 'Ví cho agent AI', en: 'Wallet for AI agents', ko: 'AI 에이전트용 지갑', zh: 'AI 代理钱包' },
+      muc: [
+        { icon: Bot, ten: { vi: 'Kiểm soát agent', en: 'Agent spend control', ko: '에이전트 지출 통제', zh: '代理支出管控' }, mo: { vi: 'Khoá riêng cho từng agent, bạn đặt hạn mức', en: 'A separate key per agent; you set the limits', ko: '에이전트마다 별도 키, 한도는 직접 설정', zh: '每个代理独立密钥，额度由您设定' }, href: '/san-pham/kiem-soat-agent' },
+        { icon: ShieldCheck, ten: { vi: 'Duyệt chi', en: 'Spend approval', ko: '지출 승인', zh: '支出审批' }, mo: { vi: 'Bạn duyệt, bạn tự trả; MIMI không chuyển tiền', en: 'You approve and you pay; MIMI never moves money', ko: '승인과 송금은 직접, MIMI는 송금하지 않음', zh: '由您审批并自行付款；MIMI 不转账' }, href: '/san-pham/duyet-chi' },
+        { icon: Lock, ten: { vi: 'Chống chuyển nhầm', en: 'Misdirected-payment guard', ko: '오송금 방지', zh: '防错转' }, mo: { vi: 'Người nhận lạ, đổi số tài khoản', en: 'Unknown payees, changed account numbers', ko: '낯선 수취인, 계좌번호 변경', zh: '陌生收款人、账号变更' }, href: '/san-pham/chong-chuyen-nham' },
+        { icon: Plug, ten: { vi: 'MCP & API cho agent', en: 'MCP & API for agents', ko: '에이전트용 MCP 및 API', zh: '代理 MCP 与 API' }, mo: { vi: 'Nối Claude, Cursor… bằng một lệnh', en: 'Connect Claude, Cursor… in one command', ko: '명령 한 줄로 Claude, Cursor 연결', zh: '一条命令接入 Claude、Cursor' }, href: '/san-pham/mcp-api' },
       ],
     }],
   ],
@@ -301,7 +309,7 @@ function CotNoiBat({ nb, nn, anchor, dong }: { nb: NoiBat; nn: NgonNgu; anchor: 
           // Dòng ngắn và không tự xuống hàng: bản trước dòng dài tự gãy, tràn quá khung cao cố định và bị cắt.
           <span className="block min-h-36 overflow-hidden whitespace-nowrap rounded-lg bg-foreground p-4 font-mono text-[11px] leading-relaxed text-background">
             <span className="block opacity-60">$ claude mcp add mimi \</span>
-            <span className="block">&nbsp;&nbsp;…/functions/v1/mcp \</span>
+            <span className="block">&nbsp;&nbsp;…/functions/v1/mcp-chi \</span>
             <span className="block">&nbsp;&nbsp;--header "x-mimi-agent-key: …"</span>
             <span className="mt-2 block text-emerald-400">✓ xin_chi</span>
             <span className="block text-emerald-400">✓ xem_chinh_sach · xem_yeu_cau</span>

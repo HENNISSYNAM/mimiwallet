@@ -14,17 +14,21 @@ describe('tính năng đóng băng', () => {
     expect(screen.getByRole('link', { name: /Soạn tờ khai thuế/ }).getAttribute('href')).toBe('/dashboard/to-khai');
   });
 
-  it('đóng băng đợt 2: kiểm soát chi của agent, giấy tờ, đăng ký kinh doanh, trang công khai về agent', () => {
+  it('đóng băng đợt 2 (còn lại sau 01/12/2026): giấy tờ, đăng ký kinh doanh, trang công khai không còn nội dung', () => {
     // 20/11/2026: /dashboard/kiem-truoc-khi-chuyen mở lại cho Quầy Tin ("Soát trước khi chi").
     expect(daDongBang('/dashboard/kiem-truoc-khi-chuyen')).toBe(false);
-    for (const d of ['/dashboard/tac-tu', '/dashboard/chinh-sach', '/dashboard/giay-to',
-      '/dashboard/dang-ky-kinh-doanh', '/tri-tue-nhan-tao', '/khao-sat-gia', '/kham-pha/agent-ai', '/san-pham/mcp-api',
-      '/giai-phap/phan-mem-ai']) {
+    for (const d of ['/dashboard/giay-to',
+      '/dashboard/dang-ky-kinh-doanh', '/tri-tue-nhan-tao', '/khao-sat-gia', '/giai-phap/phan-mem-ai']) {
       expect(daDongBang(d), d).toBe(true);
     }
     // Truy vấn và mốc không cứu được trang đã đóng băng.
-    expect(daDongBang('/dashboard/tac-tu?tab=yeu-cau')).toBe(true);
-    expect(daDongBang('/dashboard/chinh-sach/')).toBe(true);
+    expect(daDongBang('/dashboard/giay-to?tab=x')).toBe(true);
+    expect(daDongBang('/dashboard/dang-ky-kinh-doanh/')).toBe(true);
+    // 01/12/2026: ví cho agent AI mở lại (trang trong app, bốn trang sản phẩm, trang Khám phá).
+    for (const d of ['/dashboard/tac-tu', '/dashboard/tac-tu?tab=yeu-cau', '/dashboard/chinh-sach', '/kham-pha/agent-ai',
+      '/san-pham/kiem-soat-agent', '/san-pham/duyet-chi', '/san-pham/chong-chuyen-nham', '/san-pham/mcp-api']) {
+      expect(daDongBang(d), d).toBe(false);
+    }
     // Việc ra tiền vẫn mở.
     for (const d of ['/dashboard/to-khai', '/dashboard/vay-von', '/dashboard/doanh-thu-xac-minh', '/dashboard/van-phong',
       '/dashboard/fintech', '/dashboard/doc-bao-cao', '/san-pham/khai-thue-ho-kinh-doanh']) {
@@ -33,8 +37,9 @@ describe('tính năng đóng băng', () => {
   });
 
   it('trang đóng băng hiện tên và lý do riêng', () => {
-    render(<MemoryRouter initialEntries={['/dashboard/tac-tu']}><TamDungPage /></MemoryRouter>);
-    expect(screen.getByRole('heading', { name: 'Kiểm soát agent đang tạm dừng' })).toBeTruthy();
+    // 01/12/2026: Kiểm soát agent mở lại; dùng Soạn giấy tờ (vẫn đóng băng) để kiểm tên và lý do riêng.
+    render(<MemoryRouter initialEntries={['/dashboard/giay-to']}><TamDungPage /></MemoryRouter>);
+    expect(screen.getByRole('heading', { name: 'Soạn giấy tờ đang tạm dừng' })).toBeTruthy();
   });
 
   it('danh mục công cụ không còn công cụ đóng băng; trang đóng băng được nhận ra', () => {
@@ -42,8 +47,12 @@ describe('tính năng đóng băng', () => {
     expect(daDongBang('/dashboard/clients')).toBe(true);
     expect(daDongBang('/dashboard/chi-phi-ai')).toBe(true);
     for (const k of ['chi_phi_ai', 'model_re_hon']) expect(CONG_CU_DONG_BANG.has(k), k).toBe(true);
-    for (const k of ['kiem_truoc_khi_chuyen', 'kiem_soat_agent', 'chinh_sach_chi', 'soan_giay_to', 'dang_ky_kinh_doanh']) {
+    for (const k of ['kiem_truoc_khi_chuyen', 'soan_giay_to', 'dang_ky_kinh_doanh']) {
       expect(CONG_CU_DONG_BANG.has(k), k).toBe(true);
+    }
+    for (const k of ['kiem_soat_agent', 'chinh_sach_chi']) {
+      expect(CONG_CU_DONG_BANG.has(k), k).toBe(false);
+      expect(DANH_MUC_CONG_CU.some((c) => c.khoa === k), k).toBe(true);
     }
   });
 });

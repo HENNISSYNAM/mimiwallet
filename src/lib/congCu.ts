@@ -47,7 +47,7 @@ const DANH_MUC_DAY_DU: CongCu[] = [
   { khoa: 'soan_giay_to', ten: 'Soạn giấy tờ', nhom: 'thue', loai: 'trang', dich: '/dashboard/giay-to', mo_ta: 'Đơn tra soát chuyển nhầm, công văn giải trình, công văn đề nghị huỷ tờ khai.', tu_khoa: ['cong van', 'giai trinh', 'huy to khai', 'tra soat', 'chuyen nham'] },
   { khoa: 'dang_ky_kinh_doanh', ten: 'Đăng ký kinh doanh', nhom: 'thue', loai: 'trang', dich: '/dashboard/dang-ky-kinh-doanh', mo_ta: 'Chọn loại hình, hồ sơ và các bước nộp có căn cứ; điền sẵn Giấy đề nghị theo mẫu gốc để in.', tu_khoa: ['thanh lap cong ty', 'dang ky doanh nghiep', 'ho kinh doanh', 'cong ty co phan', 'tnhh', 'dieu le'] },
   { khoa: 'kiem_truoc_khi_chuyen', ten: 'Kiểm tra trước khi chuyển tiền', nhom: 'chi_tieu', loai: 'trang', dich: '/dashboard/kiem-truoc-khi-chuyen', mo_ta: 'So khoản sắp chuyển với lịch sử chi: đổi số tài khoản, người nhận lạ, kịch bản lừa đảo.', tu_khoa: ['lua dao', 'doi so tai khoan', 'chuyen khoan', 'an toan'] },
-  { khoa: 'kiem_soat_agent', ten: 'Kiểm soát agent', nhom: 'chi_tieu', loai: 'trang', dich: '/dashboard/tac-tu', mo_ta: 'Agent AI được phép xin chi, hạn mức, người nhận.', tu_khoa: ['agent', 'bot', 'han muc'] },
+  { khoa: 'kiem_soat_agent', ten: 'Ví cho agent AI', nhom: 'chi_tieu', loai: 'trang', dich: '/dashboard/tac-tu', mo_ta: 'Cho agent AI khoá riêng để xin chi: bạn đặt hạn mức, duyệt từng khoản. Agent không nhận số tài khoản của bạn; MIMI không chuyển tiền.', tu_khoa: ['agent', 'bot', 'han muc', 'vi', 'khoa', 'ai', 'mcp', 'kiem soat agent'] },
   { khoa: 'chinh_sach_chi', ten: 'Chính sách chi', nhom: 'chi_tieu', loai: 'trang', dich: '/dashboard/chinh-sach', mo_ta: 'Ngưỡng duyệt, hạn mức, nhóm chi cho từng agent.', tu_khoa: ['quy dinh', 'nguong duyet'] },
   { khoa: 'hoa_don_ban', ten: 'Hoá đơn bán ra', nhom: 'ban_hang', loai: 'trang', dich: '/dashboard/invoices', mo_ta: 'Lập hoá đơn cho khách và theo dõi khoản chưa thu.', tu_khoa: ['xuat hoa don', 'phai thu'] },
   { khoa: 'khach_hang', ten: 'Khách hàng', nhom: 'ban_hang', loai: 'trang', dich: '/dashboard/clients', mo_ta: 'Danh sách khách, mã số thuế, tình trạng tiếp cận.', tu_khoa: ['doi tac', 'ma so thue', 'crm'] },
@@ -98,6 +98,7 @@ export const CONG_CU_THEO_KHOA: Record<string, CongCu> = Object.fromEntries(DANH
 // 16/11/2026 (đóng băng đợt 2): "Kiểm trước khi chuyển" đóng băng cùng kiểm soát chi của agent (`lib/dongBang.ts`).
 // Tờ khai — việc ra tiền đầu tiên — đứng đầu; doanh thu đã xác minh vào thay chỗ (đi cùng hồ sơ vay).
 // 22/11/2026: doanh thu đã xác minh gộp vào Vay vốn; tách chi cá nhân vào thay (tách tiền nhà khỏi tiền kinh doanh).
+// 01/12/2026: "Ví cho agent AI" mở lại và ghim sẵn ở cuối (lõi bài thi MoMo TechDay / Cyberport) — lối vào thấy được từ Space.
 export const CONG_CU_MAC_DINH = ['soan_to_khai', 'vay_von', 'thieu_chung_tu', 'tach_chi_ca_nhan', 'lien_ket_ngan_hang'];
 
 export const SO_CONG_CU_TOI_DA = 12;

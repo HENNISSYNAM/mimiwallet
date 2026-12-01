@@ -205,6 +205,111 @@ const SAN_PHAM_DAY_DU: TrangNoiDung[] = [
 
   /* ── Chi tiêu & duyệt (đóng băng 16/11/2026, `lib/dongBang.ts`) ─────────────────────────────────────────── */
 
+  /* ── Chi tiêu & duyệt (mở lại 01/12/2026) ─────────────────────────────────────────── */
+  {
+    loai: 'san-pham', slug: 'kiem-soat-agent', nhom: 'Chi tiêu & duyệt', trangThai: 'dang-chay',
+    ten: 'Kiểm soát agent',
+    motCau: 'Mỗi agent AI một khoá riêng, một chính sách riêng. Agent xin chi; MIMI xét theo luật bạn đặt, hỏi bạn khi cần, và ghi mọi bước vào nhật ký không sửa được.',
+    vanDe: {
+      tieuDe: 'Agent làm việc nhanh — cũng chi tiền nhanh',
+      doan: 'Khi agent được phép trả tiền cho API, quảng cáo hay nhà cung cấp, một lỗi cấu hình hay một vòng lặp có thể biến thành hàng trăm khoản chi trước khi có người nhìn thấy. Kiểm soát phải nằm trước lúc tiền đi, không phải trong báo cáo cuối tháng.',
+      soLieu: AWS_AI,
+    },
+    cachHoatDong: [
+      { tieuDe: 'Tạo agent', mo: 'Đặt tên, nhận khoá dạng mimi_ak_… dành riêng cho agent đó — thay cho việc đưa số tài khoản hay thẻ thật. Khoá chỉ hiện một lần; MIMI chỉ lưu bản băm SHA-256.' },
+      { tieuDe: 'Đặt chính sách', mo: 'Trần mỗi lần, mỗi ngày, mỗi tháng (tính theo giờ Việt Nam), ngưỡng phải duyệt, nhóm chi được phép, người nhận lạ bị chặn hay phải hỏi, số yêu cầu tối đa mỗi giờ.' },
+      { tieuDe: 'Agent xin chi', mo: 'Qua MCP hoặc API. Yêu cầu được ghi trước để giữ chỗ hạn mức, rồi mới xét — hai yêu cầu đồng thời không cùng lọt trần.' },
+      { tieuDe: 'MIMI quyết', mo: 'Tự duyệt, chờ bạn duyệt, hoặc từ chối — luôn kèm mã lý do cho agent đọc và câu giải thích cho bạn đọc.' },
+    ],
+    lamDuoc: [
+      { tieuDe: 'Mặc định chặt', mo: 'Agent mới phải xin duyệt mọi khoản và chỉ được chi cho người nhận trong danh sách. Bạn nới dần khi đã tin nó.' },
+      { tieuDe: 'Sáu nhóm chi', mo: 'Hạ tầng AI, phần mềm, quảng cáo, nhà cung cấp hàng hoá, vận chuyển, khác — chọn nhóm nào agent được chi.' },
+      { tieuDe: 'Tạm dừng và thu hồi', mo: 'Tạm dừng để chặn tạm. Thu hồi là vĩnh viễn và huỷ mọi khoản đã duyệt mà chưa trả của agent đó.' },
+      { tieuDe: 'Chính sách có hạn', mo: 'Đặt ngày hết hạn; qua ngày đó agent không xin chi được cho tới khi bạn gia hạn.' },
+      { tieuDe: 'Nhật ký chỉ thêm', mo: 'Tạo agent, đổi chính sách, xin chi, duyệt, từ chối, đã chi — mỗi sự kiện một dòng, CSDL chặn sửa.' },
+      { tieuDe: 'Chống trùng', mo: 'Agent gửi lại cùng mã yêu cầu (mất mạng, thử lại) thì nhận lại yêu cầu cũ, không sinh khoản thứ hai.' },
+    ],
+    ranhGioi: [
+      'MIMI không chuyển tiền và không giữ tiền. "Đã duyệt" nghĩa là có lệnh trả để bạn trả trong app ngân hàng.',
+      'Khoá agent là khoá riêng của MIMI cho từng agent, không phải token của mạng thanh toán và không tích hợp Visa hay Mastercard. Nó tách quyền YÊU CẦU thanh toán khỏi quyền TRUY CẬP thông tin thật: agent không bao giờ nhận số tài khoản hay mã truy cập ngân hàng của bạn.',
+      'Luật xét khoản chi là luật tất định, không có mô hình ngôn ngữ nào quyết thay bạn.',
+      'Khoá bị lộ thì kẻ lấy khoá cũng chỉ xin được trong trần, tới người nhận đã được phép, và vẫn cần người trả.',
+    ],
+    trongApp: { ten: 'Kiểm soát agent', duong: '/dashboard/tac-tu' },
+    hoiDap: [
+      { hoi: 'Agent của tôi viết bằng gì cũng dùng được?', dap: 'Được. Agent nào gọi được HTTP hoặc hỗ trợ MCP (Claude, Cursor…) đều nối được bằng khoá agent.' },
+      { hoi: 'Tôi quên lưu khoá thì sao?', dap: 'MIMI không lưu khoá gốc nên không xem lại được. Cấp khoá mới cho agent đó; khoá cũ hết hiệu lực.' },
+      { hoi: 'Bộ luật có được kiểm thử không?', dap: 'Có. Bộ tình huống chuẩn phủ đủ mọi mã lý do, chạy lại mỗi lần sửa mã, kèm test cả vòng xin chi.' },
+    ],
+    lienQuan: ['/san-pham/duyet-chi', '/san-pham/chong-chuyen-nham', '/san-pham/mcp-api'],
+  },
+  {
+    loai: 'san-pham', slug: 'duyet-chi', nhom: 'Chi tiêu & duyệt', trangThai: 'dang-chay',
+    ten: 'Duyệt chi',
+    motCau: 'Khoản trên ngưỡng hoặc tới người nhận mới dừng lại chờ bạn. Bạn đọc số tiền bằng chữ và lý do, bấm Duyệt — tiền chỉ đi khi bạn trả trong app ngân hàng.',
+    vanDe: {
+      tieuDe: 'Duyệt qua tin nhắn là duyệt mù',
+      doan: 'Một tin "anh duyệt giúp em khoản này" không kèm người nhận, lý do hay lịch sử. Tiền Việt nhiều số 0, duyệt vội trên điện thoại rất dễ nhìn nhầm một chữ số.',
+    },
+    cachHoatDong: [
+      { tieuDe: 'Khoản chờ duyệt đứng đầu trang', mo: 'Mở Kiểm soát agent là thấy ngay khoản đang chờ, trước mọi phần cấu hình.' },
+      { tieuDe: 'Đọc đủ ngữ cảnh', mo: 'Số tiền, số tiền bằng chữ, người nhận, ngân hàng, nhóm chi, số hoá đơn nếu có, và lý do vì sao chờ bạn.' },
+      { tieuDe: 'Duyệt hoặc từ chối', mo: 'Từ chối kèm lý do — agent đọc được để không gửi lại y nguyên.' },
+      { tieuDe: 'Trả bằng lệnh trả VietQR', mo: 'Khoản đã duyệt có mã QR và nội dung chuyển khoản mang mã tham chiếu MIMI. Sao kê khớp mã thì tự thành "Đã chi".' },
+    ],
+    lamDuoc: [
+      { tieuDe: 'Số tiền bằng chữ', mo: '"Bốn triệu năm trăm nghìn đồng" ngay dưới con số — thừa một số 0 là đọc ra khác hẳn.' },
+      { tieuDe: 'Người nhận mới', mo: 'Cảnh báo riêng kèm cách gọi xác nhận; tick để thêm tài khoản vào danh sách được phép sau khi đã kiểm.' },
+      { tieuDe: 'Trả ngay trên điện thoại', mo: 'Lưu ảnh mã QR để mở trong app ngân hàng, hoặc chép từng dòng: số tài khoản, số tiền, nội dung.' },
+      { tieuDe: 'Lệnh trả có hạn 72 giờ', mo: 'Quá hạn thì trang nhắc kiểm lại trước khi trả. Bạn huỷ lệnh được bất cứ lúc nào trước khi trả.' },
+      { tieuDe: 'Không có nút "đánh dấu đã chi"', mo: '"Đã chi" chỉ xuất hiện khi sao kê xác nhận — không ai tự khai được.' },
+      { tieuDe: 'Khoản nhỏ tự duyệt', mo: 'Dưới ngưỡng, đúng nhóm, người nhận quen thì tự duyệt, bạn chỉ còn việc trả.' },
+    ],
+    ranhGioi: [
+      'MIMI không trả tiền thay bạn và không giữ số dư nào.',
+      'Duyệt hai người cho khoản lớn và thông báo đẩy tới điện thoại chưa có — nằm trong lộ trình.',
+    ],
+    trongApp: { ten: 'Kiểm soát agent', duong: '/dashboard/tac-tu' },
+    hoiDap: [
+      { hoi: 'Tôi trả sai nội dung chuyển khoản thì sao?', dap: 'Sao kê không khớp được mã tham chiếu nên khoản đó chưa tự thành "Đã chi". Giữ nguyên nội dung MIMI đưa để tự khớp.' },
+      { hoi: 'Khoản đã duyệt có tự chuyển tiền không?', dap: 'Không. Tiền chỉ đi khi bạn trả trong app ngân hàng của mình.' },
+    ],
+    lienQuan: ['/san-pham/kiem-soat-agent', '/san-pham/chong-chuyen-nham', '/san-pham/doi-soat-sao-ke'],
+  },
+  {
+    loai: 'san-pham', slug: 'chong-chuyen-nham', nhom: 'Chi tiêu & duyệt', trangThai: 'dang-chay',
+    ten: 'Chống chuyển nhầm',
+    motCau: 'Chặn người nhận lạ, giữ người nhận mới 24 giờ, cảnh báo đỏ khi cùng người nhận mà đổi số tài khoản, và chặn agent chạy vòng lặp.',
+    vanDe: {
+      tieuDe: 'Chuyển khoản nhanh, và khó lấy lại',
+      doan: 'Kiểu lừa đảo hay gặp nhất với doanh nghiệp: giả làm nhà cung cấp quen, báo "đã đổi số tài khoản". Tên giữ nguyên, số tài khoản đổi. Kẻ gian thắng bằng sự vội — hai phần ba vụ diễn ra trong 24 giờ kể từ lần liên lạc đầu.',
+      soLieu: GASA,
+    },
+    cachHoatDong: [
+      { tieuDe: 'Người nhận lạ', mo: 'Tuỳ chính sách: từ chối thẳng, hoặc dừng lại chờ bạn xác nhận đúng tài khoản.' },
+      { tieuDe: 'Người nhận vừa thêm', mo: 'Tài khoản thêm vào danh sách chưa đủ 24 giờ thì chưa được tự duyệt — mọi khoản phải có người bấm.' },
+      { tieuDe: 'Đổi số tài khoản', mo: 'Cùng tên người nhận (so bỏ dấu, không phân biệt hoa thường) nhưng khác tài khoản đã trả trong 180 ngày qua → chờ duyệt, cảnh báo đỏ.' },
+      { tieuDe: 'Vòng lặp', mo: 'Agent gửi quá số yêu cầu mỗi giờ (mặc định 30) thì bị từ chối — bắt được kiểu hỏng mà trần tiền bỏ lọt.' },
+    ],
+    lamDuoc: [
+      { tieuDe: 'Từ chối thắng chờ duyệt', mo: 'Vượt trần hay vòng lặp là từ chối, không bị đẩy sang người duyệt như một cách lách.' },
+      { tieuDe: 'Cách kiểm không qua kênh kẻ gian', mo: 'Cảnh báo hướng dẫn gọi xác nhận qua số điện thoại đã lưu từ trước, không dùng số trong tin nhắn đề nghị chuyển tiền.' },
+      { tieuDe: 'Mã lý do rõ ràng', mo: 'NGUOI_NHAN_MOI_THEM, DOI_SO_TAI_KHOAN, VUOT_TAN_SUAT — agent và kế toán cùng đọc được.' },
+      { tieuDe: 'Được kiểm thử bằng ca biên', mo: 'Thêm đúng 24 giờ, thiếu 1 phút, tên viết không dấu, tên quá ngắn — đều có tình huống chuẩn.' },
+    ],
+    ranhGioi: [
+      'MIMI chưa tra được tên chủ tài khoản từ ngân hàng. Luôn đọc tên app ngân hàng hiện ra trước khi xác nhận.',
+      'Tên quá ngắn (dưới 4 ký tự sau khi bỏ dấu) không được so, để tránh báo nhầm.',
+      'Cảnh báo không thay được việc gọi xác nhận — nó chỉ làm bạn chậm lại đúng lúc.',
+    ],
+    trongApp: { ten: 'Kiểm soát agent → chính sách từng agent', duong: '/dashboard/tac-tu' },
+    hoiDap: [
+      { hoi: 'Nhà cung cấp đổi tài khoản thật thì sao?', dap: 'Gọi xác nhận, rồi thêm tài khoản mới vào danh sách được phép. Sau 24 giờ khoản chi tới tài khoản đó chạy bình thường.' },
+      { hoi: 'Tôi muốn bỏ giới hạn số yêu cầu mỗi giờ?', dap: 'Để trống ô "Tối đa yêu cầu mỗi giờ" trong chính sách của agent đó.' },
+    ],
+    lienQuan: ['/san-pham/duyet-chi', '/san-pham/kiem-soat-agent', '/san-pham/doi-soat-sao-ke'],
+  },
+
   /* ── Hoá đơn & chứng từ ───────────────────────────────────────── */
   {
     loai: 'san-pham', slug: 'hoa-don-qr', nhom: 'Hoá đơn & chứng từ', trangThai: 'dang-chay',
@@ -332,6 +437,40 @@ const SAN_PHAM_DAY_DU: TrangNoiDung[] = [
   },
 
   /* ── Nền tảng ─────────────────────────────────────────────────── */
+  {
+    loai: 'san-pham', slug: 'mcp-api', nhom: 'Nền tảng', trangThai: 'dang-chay',
+    ten: 'MCP & API cho agent',
+    motCau: 'Nối agent vào MIMI bằng một lệnh. Bốn công cụ qua MCP, cùng một bộ xử lý với API HTTP — hai cửa không bao giờ kiểm khác nhau. Khác với MCP của bàn kế toán, cửa này chỉ dành cho agent xin chi.',
+    vanDe: {
+      tieuDe: 'Mỗi agent một kiểu tích hợp là mỗi chỗ một lỗ hổng',
+      doan: 'Nếu mỗi cửa vào tự viết lại cách xin chi, sẽ có ngày một cửa quên kiểm hạn mức — và agent sẽ đi đúng cửa đó.',
+    },
+    cachHoatDong: [
+      { tieuDe: 'Tạo khoá', mo: 'Trong Kiểm soát agent, tạo agent và lấy khoá mimi_ak_…' },
+      { tieuDe: 'Nối', mo: 'Claude Code: claude mcp add --transport http mimi …/functions/v1/mcp-chi --header "x-mimi-agent-key: mimi_ak_…". Cursor: thêm vào mcp.json. Client chỉ đặt được Bearer thì dùng Authorization: Bearer.' },
+      { tieuDe: 'Gọi', mo: 'xem_chinh_sach → xin_chi → xem_yeu_cau cho tới khi sao kê xác nhận đã chi.' },
+    ],
+    lamDuoc: [
+      { tieuDe: 'xem_chinh_sach', mo: 'Hạn mức còn lại mỗi lần, ngày, tháng và nhóm chi — hỏi trước thay vì thử rồi bị từ chối.' },
+      { tieuDe: 'xin_chi', mo: 'Gửi yêu cầu; nhận quyết định kèm lý do. Đã duyệt thì có lệnh trả với nội dung chuyển khoản.' },
+      { tieuDe: 'xem_yeu_cau', mo: 'Theo dõi trạng thái; "da_chi" kèm giao dịch sao kê là bằng chứng.' },
+      { tieuDe: 'tra_ma_ngan_hang', mo: 'Tra mã BIN ngân hàng từ tên thường gọi.' },
+      { tieuDe: 'Chống trùng', mo: 'ma_yeu_cau giống nhau thì nhận lại yêu cầu cũ, trung_lap: true.' },
+      { tieuDe: 'Liệt kê không cần khoá', mo: 'tools/list trả danh sách công cụ khi chưa có khoá; gọi công cụ thì bắt buộc khoá.' },
+    ],
+    ranhGioi: [
+      'Bị từ chối theo chính sách (HTTP 422) không phải lỗi công cụ — agent đọc lý do và sửa yêu cầu.',
+      'Agent chỉ đọc được yêu cầu của chính nó, không thấy của agent khác.',
+      'Không có công cụ chuyển tiền, và không công cụ nào trả số tài khoản hay mã truy cập ngân hàng của chủ doanh nghiệp.',
+      'Cửa này (mcp-chi) dùng khoá của agent; MCP của bàn kế toán (mcp) là cửa khác, dùng khoá của kế toán.',
+    ],
+    trongApp: { ten: 'Kiểm soát agent', duong: '/dashboard/tac-tu' },
+    hoiDap: [
+      { hoi: 'Có SDK không?', dap: 'Chưa. MCP và một endpoint HTTP JSON là đủ cho phần lớn agent.' },
+      { hoi: 'Có môi trường thử không?', dap: 'Tạo một agent riêng với trần thấp và chính sách phải duyệt mọi khoản để thử an toàn.' },
+    ],
+    lienQuan: ['/san-pham/kiem-soat-agent', '/san-pham/duyet-chi'],
+  },
   {
     loai: 'san-pham', slug: 'bao-mat', nhom: 'Nền tảng', trangThai: 'dang-chay',
     ten: 'Bảo mật',
