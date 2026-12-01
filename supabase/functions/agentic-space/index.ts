@@ -44,9 +44,13 @@ type Db = any;
  * Không có cổng nào → undefined (người gọi rơi về mẫu / làm tay). Hết xu → ném lỗi (người gọi xử lý như không có mô hình).
  */
 function taoHoi(db: Db): (companyId: string) => HoiMoHinh | undefined {
-  // Cổng cho việc dựng/sửa workflow: OpenRouter + Gemini Flash (docs/NGUYEN_NHAN_DUNG_WORKFLOW_KHONG_AI.md).
+  // Cổng cho việc dựng/sửa workflow: miễn phí (Groq → Cerebras, nếu có khoá) rồi OpenRouter + Gemini Flash (docs/AI_MIEN_PHI.md).
   // Không trả lời thì dựng/sửa rơi về luật và nói rõ lý do từng cổng.
-  const dsCongMoHinh = cacCongMoHinh({ openrouter: Deno.env.get("OPENROUTER_API_KEY") });
+  const dsCongMoHinh = cacCongMoHinh({
+    openrouter: Deno.env.get("OPENROUTER_API_KEY"),
+    groq: Deno.env.get("GROQ_API_KEY"), moHinhGroq: Deno.env.get("GROQ_MODEL"),
+    cerebras: Deno.env.get("CEREBRAS_API_KEY"), moHinhCerebras: Deno.env.get("CEREBRAS_MODEL"),
+  });
   const bedrock = chonBedrock({ khoa: Deno.env.get("BEDROCK_API_KEY"), vung: Deno.env.get("BEDROCK_REGION"), mo_hinh: Deno.env.get("BEDROCK_MODEL") });
   if (!bedrock && dsCongMoHinh.length === 0) return () => undefined;
   return (companyId) => async (heThong, nguoiDung) => {

@@ -123,7 +123,7 @@ const TEN_MO_HINH = /^[a-z0-9][a-z0-9._-]{0,60}\/[a-z0-9][a-z0-9._:-]{0,80}$/i;
 const TEN_MO_HINH_STALI = /^[a-z0-9][a-z0-9._:/-]{0,120}$/i;
 
 export interface CongMoHinh {
-  ten: 'stali' | 'lovable' | 'openrouter';
+  ten: 'stali' | 'lovable' | 'openrouter' | 'groq' | 'cerebras';
   url: string;
   khoa: string;
   mo_hinh: string;
@@ -169,17 +169,32 @@ export function chonCongMoHinh(env: {
   return null;
 }
 
-/** Mô hình dựng/sửa workflow: Gemini Flash — nhanh, không phải mô hình suy luận (chủ sản phẩm chốt 01/12/2026). */
+/** Mô hình dựng/sửa workflow trên OpenRouter: Gemini Flash — nhanh, không phải mô hình suy luận (chủ sản phẩm chốt 01/12/2026). */
 export const MO_HINH_WORKFLOW = 'google/gemini-2.5-flash';
 
+// ── Cổng MIỄN PHÍ (OpenAI-compatible, có hạn mức) — chỉ cho việc dựng / sửa workflow (01/12/2026) ───────────────────────────
+// Lời nhắn dựng / sửa workflow chỉ chứa MÔ TẢ VIỆC của người dùng và khung workflow, KHÔNG có số liệu tài chính của khách; còn chat với mèo
+// và soạn văn bản có số thật thì KHÔNG đi qua các cổng này. Không dùng Google AI Studio bậc miễn phí: điều khoản của Google cho phép dùng nội
+// dung gửi lên để cải tiến sản phẩm và cho người đọc duyệt.
+export const DIEM_GOI_GROQ = 'https://api.groq.com/openai/v1/chat/completions';
+export const DIEM_GOI_CEREBRAS = 'https://api.cerebras.ai/v1/chat/completions';
+/** Mô hình mặc định — đổi bằng GROQ_MODEL / CEREBRAS_MODEL (danh sách mô hình miễn phí đổi liên tục; chưa kiểm chứng tên còn sống). */
+export const MO_HINH_GROQ_MAC_DINH = 'llama-3.3-70b-versatile';
+export const MO_HINH_CEREBRAS_MAC_DINH = 'llama-3.3-70b';
+
 /**
- * Cổng cho việc dựng/sửa workflow: CHỈ OpenRouter với Gemini Flash. Lý do (nhật ký `lan_goi_mo_hinh` 22/11–01/12): Stali `gpt-5.6-sol`
- * không trả lời kịp ở 25 s lẫn 50 s, Bedrock 403 (khoá hết hạn), không có khoá Lovable. Tên mô hình cố định (không đọc OPENROUTER_MODEL)
- * để không vô tình dùng mô hình chậm dành cho việc khác. Không có khoá → danh sách rỗng, người gọi rơi về luật và nói rõ lý do.
+ * Cổng cho việc dựng/sửa workflow, theo thứ tự thử: miễn phí trước (Groq → Cerebras, chỉ khi có khoá), rồi OpenRouter + Gemini Flash.
+ * Tên mô hình OpenRouter cố định (không đọc OPENROUTER_MODEL). Không có khoá nào → danh sách rỗng, người gọi rơi về luật và nói rõ lý do.
+ * Stali / Bedrock không nằm trong đường này (nhật ký lan_goi_mo_hinh: Stali 504 ở 25 s và 50 s, Bedrock 403).
  */
-export function cacCongMoHinh(env: { openrouter?: string | null }): CongMoHinh[] {
+export function cacCongMoHinh(env: { openrouter?: string | null; groq?: string | null; moHinhGroq?: string | null; cerebras?: string | null; moHinhCerebras?: string | null }): CongMoHinh[] {
+  const ds: CongMoHinh[] = [];
+  const ten = (m: string | null | undefined, mac: string) => (m && TEN_MO_HINH_STALI.test(m.trim()) ? m.trim() : mac);
+  if (env.groq?.trim()) ds.push({ ten: 'groq', url: DIEM_GOI_GROQ, khoa: env.groq.trim(), mo_hinh: ten(env.moHinhGroq, MO_HINH_GROQ_MAC_DINH), dau_them: {} });
+  if (env.cerebras?.trim()) ds.push({ ten: 'cerebras', url: DIEM_GOI_CEREBRAS, khoa: env.cerebras.trim(), mo_hinh: ten(env.moHinhCerebras, MO_HINH_CEREBRAS_MAC_DINH), dau_them: {} });
   const or = chonCongMoHinh({ openrouter: env.openrouter, moHinhOpenRouter: MO_HINH_WORKFLOW });
-  return or ? [or] : [];
+  if (or) ds.push(or);
+  return ds;
 }
 
 /** Nhà cung cấp của một cổng. */
