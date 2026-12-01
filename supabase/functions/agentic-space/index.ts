@@ -43,13 +43,16 @@ type Db = any;
  * Hỏi mô hình cho một công ty: Bedrock trước, cổng dự phòng sau; đọc xu trước, trừ xu theo chi phí thật sau.
  * Không có cổng nào → undefined (người gọi rơi về mẫu / làm tay). Hết xu → ném lỗi (người gọi xử lý như không có mô hình).
  */
-function taoHoi(db: Db): (companyId: string) => HoiMoHinh | undefined {
-  // Cổng cho việc dựng/sửa workflow: miễn phí (Groq → Cerebras, nếu có khoá) rồi OpenRouter + Gemini Flash (docs/AI_MIEN_PHI.md).
-  // Không trả lời thì dựng/sửa rơi về luật và nói rõ lý do từng cổng.
+function taoHoi(db: Db, mienPhi = false): (companyId: string) => HoiMoHinh | undefined {
+  // `mienPhi = true` CHỈ cho dựng / sửa workflow (lời nhắn không có số liệu khách): thử Groq → Cerebras (nếu có khoá) trước OpenRouter.
+  // Mọi lượt có số liệu thật (chat với mèo, soạn văn bản, chạy bước) dùng `mienPhi = false`: KHÔNG qua cổng miễn phí (docs/AI_MIEN_PHI.md).
+  // Không cổng nào trả lời thì dựng/sửa rơi về luật và nói rõ lý do từng cổng.
   const dsCongMoHinh = cacCongMoHinh({
     openrouter: Deno.env.get("OPENROUTER_API_KEY"),
-    groq: Deno.env.get("GROQ_API_KEY"), moHinhGroq: Deno.env.get("GROQ_MODEL"),
-    cerebras: Deno.env.get("CEREBRAS_API_KEY"), moHinhCerebras: Deno.env.get("CEREBRAS_MODEL"),
+    ...(mienPhi ? {
+      groq: Deno.env.get("GROQ_API_KEY"), moHinhGroq: Deno.env.get("GROQ_MODEL"),
+      cerebras: Deno.env.get("CEREBRAS_API_KEY"), moHinhCerebras: Deno.env.get("CEREBRAS_MODEL"),
+    } : {}),
   });
   const bedrock = chonBedrock({ khoa: Deno.env.get("BEDROCK_API_KEY"), vung: Deno.env.get("BEDROCK_REGION"), mo_hinh: Deno.env.get("BEDROCK_MODEL") });
   if (!bedrock && dsCongMoHinh.length === 0) return () => undefined;
@@ -72,7 +75,8 @@ function taoHoi(db: Db): (companyId: string) => HoiMoHinh | undefined {
       return { text: r.phan_hoi.noi_dung, cong: r.cong };
     } catch (e) {
       // Nói rõ TỪNG cổng đã thử và mã lỗi (ví dụ "openrouter 429, stali 504") thay vì chỉ lỗi của cổng cuối.
-      const chiTiet = lanGoi.filter((l) => !l.thanh_cong).map((l) => `${l.nha_cung_cap} ${l.ma_loi ?? "lỗi"}`).join(", ");
+      const YNGHIA: Record<string, string> = { "402": "hết tín dụng", "401": "khoá sai", "403": "khoá hết hạn / không đủ quyền", "404": "mô hình không còn", "429": "quá hạn mức", "504": "quá thời gian" };
+      const chiTiet = lanGoi.filter((l) => !l.thanh_cong).map((l) => `${l.nha_cung_cap} ${l.ma_loi ?? "lỗi"}${l.ma_loi && YNGHIA[String(l.ma_loi)] ? ` (${YNGHIA[String(l.ma_loi)]})` : ""}`).join(", ");
       throw new Error(chiTiet ? `không cổng mô hình nào trả lời (${chiTiet})` : (e instanceof Error ? e.message : "mô hình không trả lời"));
     } finally {
       if (lanGoi.length) await truXuSauLuot(db, companyId, xu, lanGoi, "agentic_space_qt").catch((e) => console.error("space xu:", e instanceof Error ? e.message : e));
@@ -142,6 +146,7 @@ Deno.serve(async (req) => {
     const id = String(body.id ?? "");
     const cc = taoCongCu(db);
     const hoiCho = taoHoi(db);
+    const hoiDung = taoHoi(db, true); // chỉ dựng / sửa workflow
     // deno-lint-ignore no-explicit-any
     const thucThiCho = (r: Record<string, any>, kn: Map<string, KetNoi>) =>
       taoThucThi(db, user.id, String(r.company_id), String(r.cau_goc ?? ""), hoiCho(String(r.company_id)), kn, Deno.env.get("PQC_KYC_PRIVATE_KEY"));
@@ -160,11 +165,11 @@ Deno.serve(async (req) => {
       case "qt_xem": return json(await xemQuyTrinh(db, user.id, id));
       case "qt_tao": {
         const cid = String(body.company_id ?? "").toLowerCase();
-        return json({ id: await taoQuyTrinh(db, user.id, { company_id: cid, cau: body.cau, mau: body.mau }, hoiCho(cid)) });
+        return json({ id: await taoQuyTrinh(db, user.id, { company_id: cid, cau: body.cau, mau: body.mau }, hoiDung(cid)) });
       }
       case "qt_sua": {
         const x = await xemQuyTrinh(db, user.id, id);
-        await suaQuyTrinh(db, user.id, id, body.loi, hoiCho(String(x.company_id)));
+        await suaQuyTrinh(db, user.id, id, body.loi, hoiDung(String(x.company_id)));
         return json({ ok: true });
       }
       case "qt_pa": await doiPhuongAn(db, user.id, id, body.phuong_an); return json({ ok: true });

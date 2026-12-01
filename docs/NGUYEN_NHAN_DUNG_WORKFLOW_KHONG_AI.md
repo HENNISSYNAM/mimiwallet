@@ -28,3 +28,7 @@ Stali có trả lời trong 50 s hay không: chưa thử gọi thật (cần dep
 
 ## Cập nhật 01/12/2026
 Stali vẫn 504 sau đúng 50 s khi dựng (thử trên production). Chủ sản phẩm chọn **OpenRouter + Gemini Flash** cho việc dựng/sửa workflow: `cacCongMoHinh` chỉ còn cổng này, mô hình cố định `google/gemini-2.5-flash`, trần 25 s. Stali và Bedrock không còn nằm trong đường dựng/sửa (Bedrock vẫn 403).
+
+## Cập nhật 01/12/2026 (lần thử OpenRouter)
+`lan_goi_mo_hinh`: OpenRouter `google/gemini-2.5-flash` trả **HTTP 402 (Payment Required)** sau 248 ms — **tài khoản OpenRouter hết tín dụng**, không phải lỗi mã. Hiện cả ba cổng trả phí đều chết: Bedrock 403 (khoá hết hạn), Stali 504 (quá thời gian), OpenRouter 402 (hết tín dụng). Cần nạp tín dụng OpenRouter, hoặc đặt khoá Groq / Cerebras miễn phí (chỉ cho dựng / sửa workflow), hoặc tạo lại khoá Bedrock.
+Cổng miễn phí chỉ nằm ở đường dựng / sửa workflow (`taoHoi(db, true)`); chat với mèo và các bước có số liệu thật KHÔNG đi qua chúng.
