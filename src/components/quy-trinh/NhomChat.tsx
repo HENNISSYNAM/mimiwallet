@@ -60,7 +60,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
 
   return (
     <>
-      <header className="flex items-center gap-2 border-b px-3 py-2.5">
+      <header className="flex items-center gap-2 border-b border-black/5 bg-white/60 px-3 py-2.5 backdrop-blur">
         <button type="button" onClick={onVe} aria-label="Về danh bạ" className="rounded-lg p-1.5 hover:bg-muted md:hidden"><ArrowLeft size={18} /></button>
         <span className="flex shrink-0 -space-x-2">{meoNhom.slice(0, 3).map((k) => <Meo key={k} khoa={k} co={32} ten={tenMeo(k)} />)}</span>
         <div className="min-w-0 flex-1">
@@ -76,7 +76,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
         <button type="button" onClick={() => onMoKhung(id)} aria-label="Mở khung workflow" className={`${NUT} inline-flex items-center gap-1.5`}><LayoutGrid size={13} /> Mở khung</button>
       </header>
 
-      <ul aria-label="Việc trong nhóm" className="flex gap-1.5 overflow-x-auto border-b bg-background px-3 py-2 text-xs">
+      <ul aria-label="Việc trong nhóm" className="flex gap-1.5 overflow-x-auto border-b border-black/5 bg-white/45 px-3 py-2 text-xs backdrop-blur">
         {viec.map((n) => {
           const t = buoc[n.id]?.tt ?? 'cho';
           return (
@@ -89,7 +89,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
         })}
       </ul>
 
-      <ol className="flex-1 space-y-2.5 overflow-y-auto bg-muted/30 p-3 text-sm" aria-live="polite">
+      <ol className="flex-1 space-y-2.5 overflow-y-auto px-[max(0.75rem,calc((100%-48rem)/2))] py-4 text-sm" aria-live="polite">
         {qt.tin.length === 0 && <li className="pt-6 text-center text-xs text-muted-foreground">Nhóm mới lập. Bấm "Chốt & chạy" để các mèo bắt đầu làm; hoặc nhắn bên dưới để sửa quy trình.</li>}
         {qt.tin.map((t, i) => {
           const sang = i === 0 || khoaNgay(qt.tin[i - 1].luc) !== khoaNgay(t.luc);
@@ -147,8 +147,8 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
         </div>
       )}
       {loi && <p role="alert" className="px-3 py-1 text-xs text-destructive">{loi}</p>}
-      <form className="border-t p-2.5" onSubmit={(e) => { e.preventDefault(); const c = nhap.trim(); if (c && !dang) { setNhap(''); void lam('chat', () => suaQuyTrinh(id, c)); } }}>
-        <div className="flex items-end gap-2 rounded-xl border bg-background p-2">
+      <form className="px-[max(0.75rem,calc((100%-48rem)/2))] pb-3 pt-1" onSubmit={(e) => { e.preventDefault(); const c = nhap.trim(); if (c && !dang) { setNhap(''); void lam('chat', () => suaQuyTrinh(id, c)); } }}>
+        <div className="flex items-end gap-2 rounded-2xl border border-white/70 bg-white/90 p-2.5 shadow-sm">
           <textarea value={nhap} onChange={(e) => setNhap(e.target.value)} rows={1} maxLength={1000} aria-label="Nhắn vào nhóm để sửa quy trình" disabled={dang === 'chat'}
             placeholder={dang === 'chat' ? 'Đang làm…' : 'Nhắn vào nhóm, ví dụ: thêm bước CFO duyệt nếu trên 200 triệu'}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); (e.currentTarget.form as HTMLFormElement).requestSubmit(); } }}

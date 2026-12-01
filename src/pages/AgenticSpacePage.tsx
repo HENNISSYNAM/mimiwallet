@@ -5,8 +5,9 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, Loader2, Orbit } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { ThanhTabHome } from '@/components/khong-gian/ThanhTabHome';
+import { NenVongHat } from '@/components/tro-ly/NenVongHat';
 import KhongGianQuyTrinh from '@/components/quy-trinh/KhongGianQuyTrinh';
 import PhongChatMeo from '@/components/quy-trinh/PhongChatMeo';
 import { docBang } from '@/lib/goiSpace';
@@ -102,17 +103,17 @@ export default function AgenticSpacePage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-6">
-      <ThanhTabHome />
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground"><Orbit className="text-primary" /> Agentic AI Space</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">Mỗi workflow là một nhóm chat: các mèo làm việc, phản ứng với nhau và dừng lại hỏi bạn ở chỗ cần người quyết. Hoặc nhắn riêng từng mèo.</p>
-      </header>
-      {khach
-        ? <PhongChatMeo companyId={khach} nhom={(ds ?? []).filter((q) => q.company_id === khach).map((q) => ({ id: q.id, tieu_de: q.tieu_de }))}
-            nhomMo={nhomMo} onChonNhom={chonNhom} onMoKhung={moKhung} moi={moi}
-            meoMo={meoMo} moiMoNgoai={moiMoNgoai} onChonMeo={(k) => datThamSo(k ? { meo: k } : {}, { replace: true })} onMoi={(v) => datThamSo(v ? { moi: '1' } : {}, { replace: true })} />
-        : loi ? <p role="alert" className="text-sm text-destructive">{loi}</p> : <p className="text-sm text-muted-foreground">{ds === null ? 'Đang đọc…' : 'Chưa có công ty để trò chuyện.'}</p>}
-    </div>
+    // Tràn hết vùng nội dung (bù phần đệm của <main>) với cùng nền vòng hạt của màn Hỏi MIMI; khung chat nổi trên nền đó.
+    <section aria-label="Agentic AI Space" className="mimi-tro-ly-nen relative -mx-4 -mb-24 -mt-4 overflow-hidden px-4 pb-0 pt-4 lg:-mx-6 lg:-mb-6 lg:-mt-6 lg:px-6 lg:pt-5">
+      <NenVongHat />
+      <div className="relative z-10 mx-auto w-full max-w-6xl space-y-3">
+        <ThanhTabHome className="justify-center" />
+        {khach
+          ? <PhongChatMeo companyId={khach} nhom={(ds ?? []).filter((q) => q.company_id === khach).map((q) => ({ id: q.id, tieu_de: q.tieu_de }))}
+              nhomMo={nhomMo} onChonNhom={chonNhom} onMoKhung={moKhung} moi={moi}
+              meoMo={meoMo} moiMoNgoai={moiMoNgoai} onChonMeo={(k) => datThamSo(k ? { meo: k } : {}, { replace: true })} onMoi={(v) => datThamSo(v ? { moi: '1' } : {}, { replace: true })} />
+          : loi ? <p role="alert" className="text-sm text-destructive">{loi}</p> : <p className="text-sm text-muted-foreground">{ds === null ? 'Đang đọc…' : 'Chưa có công ty để trò chuyện.'}</p>}
+      </div>
+    </section>
   );
 }

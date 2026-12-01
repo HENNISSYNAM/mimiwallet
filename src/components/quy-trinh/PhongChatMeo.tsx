@@ -151,8 +151,8 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
   ));
 
   return (
-    <div className="flex h-[calc(100dvh-10rem)] min-h-[440px] overflow-hidden rounded-2xl border bg-card md:h-[calc(100vh-9rem)]" data-testid="phong-chat">
-      <aside aria-label="Danh bạ" className={`${chon || nhomMo || moiMo ? 'hidden md:flex' : 'flex'} ${thanhBenMo ? 'lg:hidden' : ''} w-full shrink-0 flex-col border-r md:w-72`}>
+    <div className="flex h-[calc(100dvh-8rem)] min-h-[440px] overflow-hidden md:h-[calc(100vh-7.5rem)]" data-testid="phong-chat">
+      <aside aria-label="Danh bạ" className={`${chon || nhomMo || moiMo ? 'hidden md:flex' : 'flex'} ${thanhBenMo ? 'lg:hidden' : ''} w-full shrink-0 flex-col border-r border-black/5 bg-white/60 backdrop-blur md:w-72`}>
         <div className="space-y-2 border-b p-2.5">
           <label className="flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-sm">
             <Search size={14} className="text-muted-foreground" aria-hidden />
@@ -208,7 +208,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
           </div>
         ) : (
           <>
-            <header className="flex items-center gap-2 border-b px-3 py-2.5">
+            <header className="flex items-center gap-2 border-b border-black/5 bg-white/60 px-3 py-2.5 backdrop-blur">
               <button type="button" onClick={() => datChon(null)} aria-label="Về danh bạ" className="rounded-lg p-1.5 hover:bg-muted md:hidden"><ArrowLeft size={18} /></button>
               <Meo khoa={lh.meo} co={36} ten={lh.ten} />
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{lh.ten}</p><p className="truncate text-xs text-muted-foreground">{lh.viec}</p></div>
@@ -218,7 +218,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
               <button type="button" onClick={() => setGoi(true)} aria-label={`Gọi ${lh.ten}`} className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Phone size={17} /></button>
               <button type="button" onClick={() => setThongTin((v) => !v)} aria-label="Thông tin" aria-pressed={thongTin} className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"><Info size={17} /></button>
             </header>
-            <div className="space-y-1 border-b bg-background px-3 py-2 text-xs" data-testid="nang-luc">
+            <div className="space-y-1 border-b border-black/5 bg-white/45 px-3 py-2 text-xs backdrop-blur" data-testid="nang-luc">
               <p className="flex flex-wrap items-center gap-x-2">
                 <span className={`rounded-full px-2 py-0.5 font-medium ${lh.nang_luc.loai === 'du_lieu' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-neutral-800 dark:text-slate-300'}`}>
                   {lh.nang_luc.loai === 'du_lieu' ? 'Có dữ liệu thật' : 'Tư vấn theo kiến thức nghề'}
@@ -228,20 +228,20 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
               {lh.nang_luc.thieu && <p className="text-muted-foreground">Nâng cấp tuỳ chọn: {lh.nang_luc.thieu}</p>}
             </div>
             {timTrong !== null && (
-              <label className="flex items-center gap-2 border-b bg-background px-3 py-1.5 text-sm">
+              <label className="flex items-center gap-2 border-b border-black/5 bg-white/60 px-3 py-1.5 text-sm backdrop-blur">
                 <Search size={14} className="text-muted-foreground" aria-hidden />
                 <input autoFocus value={timTrong} onChange={(e) => setTimTrong(e.target.value)} placeholder="Tìm trong cuộc trò chuyện…" aria-label="Từ cần tìm trong cuộc trò chuyện" className="flex-1 bg-transparent outline-none" />
                 <button type="button" onClick={() => setTimTrong(null)} aria-label="Đóng tìm kiếm" className="rounded p-0.5 hover:bg-muted"><X size={14} /></button>
               </label>
             )}
             {tinGhim[lh.meo] && (
-              <div className="flex items-center gap-2 border-b bg-background px-3 py-1.5 text-xs" data-testid="tin-ghim">
+              <div className="flex items-center gap-2 border-b border-black/5 bg-white/60 px-3 py-1.5 text-xs backdrop-blur" data-testid="tin-ghim">
                 <Pin size={13} className="shrink-0 text-muted-foreground" aria-hidden />
                 <span className="min-w-0 flex-1 truncate"><b className="text-foreground">Tin ghim</b> <span className="text-muted-foreground">{tinGhim[lh.meo].nd}</span></span>
                 <button type="button" onClick={() => setTinGhim((g) => { const n = { ...g }; delete n[lh.meo]; ghiLs(KHOA_TIN_GHIM, n); return n; })} aria-label="Bỏ ghim tin" className="rounded p-0.5 hover:bg-muted"><PinOff size={13} /></button>
               </div>
             )}
-            <ol className="flex-1 space-y-2.5 overflow-y-auto bg-muted/30 p-3 text-sm" aria-live="polite">
+            <ol className="flex-1 space-y-2.5 overflow-y-auto px-[max(0.75rem,calc((100%-48rem)/2))] py-4 text-sm" aria-live="polite">
               {timTrong?.trim() && !tin.some((t) => t.noi_dung.toLowerCase().includes(timTrong.trim().toLowerCase())) && <li className="pt-6 text-center text-xs text-muted-foreground">Không có tin nào khớp.</li>}
               {tin.length === 0 && !dang && (
                 <li className="flex flex-wrap justify-center gap-2 pt-6">
@@ -285,14 +285,14 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
               <div ref={cuoi} />
             </ol>
             {loi && <p role="alert" className="px-3 py-1 text-xs text-destructive">{loi}</p>}
-            <form className="border-t p-2.5" onSubmit={(e) => { e.preventDefault(); void gui(nhap); }}>
+            <form className="px-[max(0.75rem,calc((100%-48rem)/2))] pb-3 pt-1" onSubmit={(e) => { e.preventDefault(); void gui(nhap); }}>
               {trich && (
                 <div className="mb-1.5 flex items-center gap-2 rounded-lg border-l-2 border-slate-400 bg-muted px-2.5 py-1 text-xs text-muted-foreground">
                   <Reply size={12} aria-hidden /><span className="min-w-0 flex-1 truncate">Đang trả lời: {trich.noi_dung.replace(RE_TRICH, '$2')}</span>
                   <button type="button" onClick={() => setTrich(null)} aria-label="Bỏ trích dẫn" className="rounded p-0.5 hover:bg-background"><X size={12} /></button>
                 </div>
               )}
-              <div className="flex items-end gap-2 rounded-xl border bg-background p-2">
+              <div className="flex items-end gap-2 rounded-2xl border border-white/70 bg-white/90 p-2.5 shadow-sm">
                 <textarea value={nhap} onChange={(e) => setNhap(e.target.value)} rows={1} maxLength={600} aria-label={`Nhắn ${lh.ten}`} placeholder={`Nhắn ${lh.ten}…`}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void gui(nhap); } }}
                   className="max-h-24 flex-1 resize-none bg-transparent text-sm outline-none" />
@@ -304,7 +304,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
       </section>
 
       {lh && !nhomMo && (
-        <aside aria-label="Thông tin mèo" className={`${thongTin ? 'flex' : 'hidden lg:flex'} w-full shrink-0 flex-col gap-4 overflow-y-auto border-l p-4 text-sm lg:w-64`}>
+        <aside aria-label="Thông tin mèo" className={`${thongTin ? 'flex' : 'hidden lg:flex'} w-full shrink-0 flex-col gap-4 overflow-y-auto border-l border-black/5 bg-white/60 p-4 text-sm backdrop-blur lg:w-64`}>
           <button type="button" onClick={() => setThongTin(false)} aria-label="Đóng thông tin" className="self-start rounded-lg p-1.5 hover:bg-muted lg:hidden"><ArrowLeft size={18} /></button>
           <div className="flex flex-col items-center gap-2 text-center">
             <Meo khoa={lh.meo} co={72} ten={lh.ten} />
