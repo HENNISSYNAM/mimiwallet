@@ -25,3 +25,6 @@ Vì `chonCongMoHinh` chỉ trả MỘT cổng theo thứ tự ưu tiên (Stali �
 
 ## Chưa kiểm chứng được
 Stali có trả lời trong 50 s hay không: chưa thử gọi thật (cần deploy rồi tạo workflow bằng prompt và xem `lan_goi_mo_hinh`). Bedrock vẫn 403 (khoá hết hạn). Nếu Stali vẫn lỗi thì dựng/sửa chạy bằng luật và tin trong workflow ghi mã lỗi từng cổng.
+
+## Cập nhật 01/12/2026
+Stali vẫn 504 sau đúng 50 s khi dựng (thử trên production). Chủ sản phẩm chọn **OpenRouter + Gemini Flash** cho việc dựng/sửa workflow: `cacCongMoHinh` chỉ còn cổng này, mô hình cố định `google/gemini-2.5-flash`, trần 25 s. Stali và Bedrock không còn nằm trong đường dựng/sửa (Bedrock vẫn 403).

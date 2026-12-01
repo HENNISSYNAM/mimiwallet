@@ -169,18 +169,17 @@ export function chonCongMoHinh(env: {
   return null;
 }
 
+/** Mô hình dựng/sửa workflow: Gemini Flash — nhanh, không phải mô hình suy luận (chủ sản phẩm chốt 01/12/2026). */
+export const MO_HINH_WORKFLOW = 'google/gemini-2.5-flash';
+
 /**
- * Các cổng dùng cho việc dựng/sửa workflow (30/11/2026), theo thứ tự thử: Lovable (nếu có khoá), rồi Stali. KHÔNG dùng OpenRouter
- * cho đường này (chủ sản phẩm chốt bỏ). Nhật ký `lan_goi_mo_hinh` cho thấy Stali (gpt-5.6-sol) trả 504 đúng ở mốc 25 giây — chính là trần
- * thời gian của `taoHoi` — nên người gọi cho Stali thời gian dài hơn (xem `HAN_MO_HINH_WORKFLOW_MS` ở agentic-space).
+ * Cổng cho việc dựng/sửa workflow: CHỈ OpenRouter với Gemini Flash. Lý do (nhật ký `lan_goi_mo_hinh` 22/11–01/12): Stali `gpt-5.6-sol`
+ * không trả lời kịp ở 25 s lẫn 50 s, Bedrock 403 (khoá hết hạn), không có khoá Lovable. Tên mô hình cố định (không đọc OPENROUTER_MODEL)
+ * để không vô tình dùng mô hình chậm dành cho việc khác. Không có khoá → danh sách rỗng, người gọi rơi về luật và nói rõ lý do.
  */
-export function cacCongMoHinh(env: { stali?: string | null; moHinhStali?: string | null; lovable?: string | null }): CongMoHinh[] {
-  const ds: CongMoHinh[] = [];
-  const lv = chonCongMoHinh({ lovable: env.lovable });
-  if (lv) ds.push(lv);
-  const st = chonCongMoHinh({ stali: env.stali, moHinhStali: env.moHinhStali });
-  if (st) ds.push(st);
-  return ds;
+export function cacCongMoHinh(env: { openrouter?: string | null }): CongMoHinh[] {
+  const or = chonCongMoHinh({ openrouter: env.openrouter, moHinhOpenRouter: MO_HINH_WORKFLOW });
+  return or ? [or] : [];
 }
 
 /** Nhà cung cấp của một cổng. */
