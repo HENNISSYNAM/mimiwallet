@@ -57,7 +57,9 @@ function taoHoi(db: Db, mienPhi = false): (companyId: string) => HoiMoHinh | und
   // Cổng miễn phí được dùng khi: dựng / sửa workflow (không có số liệu khách) HOẶC công ty là cửa hàng minh hoạ (dữ liệu giả lập, không phải của ai).
   const dsCongMoHinh = mienPhi ? dsCoMienPhi : dsAnToan;
   const bedrock = chonBedrock({ khoa: Deno.env.get("BEDROCK_API_KEY"), vung: Deno.env.get("BEDROCK_REGION"), mo_hinh: Deno.env.get("BEDROCK_MODEL") });
-  if (!bedrock && dsCoMienPhi.length === 0) return () => undefined;
+  // Stali: cổng trả phí đã dùng cho trợ lý (tro-ly, agent-dieu-phoi) — thử ngay sau Bedrock, trước các cổng còn lại.
+  const stali = chonCongMoHinh({ stali: Deno.env.get("STALI_API_KEY"), moHinhStali: Deno.env.get("STALI_MODEL") });
+  if (!bedrock && !stali && dsCoMienPhi.length === 0) return () => undefined;
   return (companyId) => async (heThong, nguoiDung) => {
     const xu = await docXuTruocLuot(db, companyId, homNayVN(Date.now())).catch(() => null);
     if (!xu || xu.so_du < 1) throw new Error(xu ? "hết xu tháng này" : "chưa đọc được số xu");
@@ -72,6 +74,7 @@ function taoHoi(db: Db, mienPhi = false): (companyId: string) => HoiMoHinh | und
     const dsDung = laDemo ? dsCoMienPhi : dsCongMoHinh;
     const dsCong: CongThu[] = [
       ...(bedrock ? [{ ten_hien_thi: `Amazon Bedrock (${bedrock.mo_hinh})`, ncc: coDo(congBedrock(bedrock), "phan_tich", ghi), mo_hinh: bedrock.mo_hinh }] : []),
+      ...(stali ? [{ ten_hien_thi: `cổng ${stali.ten}`, ncc: coDo(nhaCungCapCua(stali), "phan_tich", ghi), mo_hinh: stali.mo_hinh }] : []),
       ...dsDung.map((c) => ({ ten_hien_thi: `cổng ${c.ten}`, ncc: coDo(nhaCungCapCua(c), "phan_tich", ghi), mo_hinh: c.mo_hinh })),
     ];
     try {
