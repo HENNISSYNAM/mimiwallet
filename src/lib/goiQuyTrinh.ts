@@ -17,6 +17,7 @@ export interface ChiTietQuyTrinh {
   do_thi: DoThiHien; so_sanh: Record<PhuongAn, SoBuoc>; tai_nguyen: TaiNguyenCan[];
   lan_chay: LanChay | null; trang_thai_chay: TrangThaiChay | null; hieu_suat: HieuSuat | null;
   lich_su: LichSuChay[]; tin: TinQuyTrinh[];
+  ky_thuat?: { ten: string; to_chuc: string; ghi_chu?: string }[];
   goi_y: GoiY[]; chuan: CanhBaoChuan[]; kien_thuc: string[]; ket_noi: KetNoiHien[];
 }
 export interface DongQuyTrinh {

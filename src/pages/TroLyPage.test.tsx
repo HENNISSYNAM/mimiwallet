@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import TroLyPage from './TroLyPage';
 import { datLaiNaoChoTest } from '@/store/naoMimi';
 import type { BoiCanh, TraLoi } from '@/lib/troLy';
@@ -110,6 +110,8 @@ beforeEach(() => {
   gia.tacTu.mockReset();
   gia.troLy.mockImplementation(async (hanhDong: string) => (hanhDong === 'boi_canh' ? BOI_CANH : TRA_LOI));
 });
+
+function LayDuongDan() { const l = useLocation(); return <p data-testid="dia-chi">{l.pathname}{l.search}</p>; }
 
 describe('MIMI Assistant — màn đầu', () => {
   it('câu hỏi, chip nhóm việc trong ô hỏi, hàng kết nối, nền chỉ trang trí', async () => {
@@ -638,34 +640,17 @@ describe('nhiệm vụ web → agent cloud (13/10/2026)', () => {
 });
 
 describe('Home kiểu ClickUp (22/11/2026)', () => {
-  it('có thanh tab Home; chế độ "Dựng workflow" dựng rồi mở workflow NGAY TẠI CHỖ (không đổi trang)', async () => {
-    space.giao.mockResolvedValue('33333333-3333-4333-8333-333333333333');
+  it('chỉ MỘT nơi dựng workflow: Home không còn ô dựng, chỉ có lối tắt sang Space → Nhóm mới', async () => {
     render(<MemoryRouter initialEntries={['/dashboard']}><Routes>
       <Route path="/dashboard" element={<TroLyPage />} />
+      <Route path="/dashboard/space" element={<LayDuongDan />} />
     </Routes></MemoryRouter>);
     expect(screen.getAllByRole('navigation', { name: 'Home' }).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('tab', { name: 'Dựng workflow' }));
-    const o = screen.getByPlaceholderText(/MIMI dựng workflow/);
-    fireEvent.change(o, { target: { value: 'Chốt quý 4' } });
-    fireEvent.keyDown(o, { key: 'Enter' });
-    await waitFor(() => expect(space.giao).toHaveBeenCalledWith('cty-1', 'Chốt quý 4'));
-    expect(await screen.findByText('trang workflow 33333333-3333-4333-8333-333333333333')).toBeTruthy();
-  });
-
-  it('lúc đang dựng workflow, mũi tên đổi thành nút dừng; bấm dừng thì không mở workflow và báo rõ', async () => {
-    let xong: (id: string) => void = () => {};
-    space.giao.mockImplementation(() => new Promise<string>((res) => { xong = res; }));
-    render(<MemoryRouter initialEntries={['/dashboard']}><Routes><Route path="/dashboard" element={<TroLyPage />} /></Routes></MemoryRouter>);
-    fireEvent.click(screen.getByRole('tab', { name: 'Dựng workflow' }));
-    const o = screen.getByPlaceholderText(/MIMI dựng workflow/);
-    fireEvent.change(o, { target: { value: 'Trả tiền NCC' } });
-    fireEvent.keyDown(o, { key: 'Enter' });
-    const dung = await screen.findByRole('button', { name: 'Dừng chờ' });
-    expect(screen.queryByRole('button', { name: /Gửi/ })).toBeNull();
-    fireEvent.click(dung);
-    xong('33333333-3333-4333-8333-333333333333');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Đã dừng chờ/);
-    expect(screen.queryByText(/trang workflow/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Dừng chờ' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Dựng workflow' })).toBeNull();
+    expect(screen.queryByPlaceholderText(/MIMI dựng workflow/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Giao việc cho nhóm mèo/ }));
+    expect(await screen.findByTestId('dia-chi')).toBeTruthy();
+    expect(screen.getByTestId('dia-chi').textContent).toBe('/dashboard/space?moi=1');
+    expect(space.giao).not.toHaveBeenCalled();
   });
 });

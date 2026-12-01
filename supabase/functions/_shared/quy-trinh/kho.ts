@@ -14,6 +14,7 @@ import { apThaoTac, docThaoTac } from './sua-tay.ts';
 import { chonMau, THU_VIEN } from './thu-vien.ts';
 import { dungTuDoan, nhanDoan } from './dung-tu-doan.ts';
 import { suaBangLuat } from './sua-bang-luat.ts';
+import { noiNguon, nguonKyThuat } from './nguon-ky-thuat.ts';
 import { goiYDieuChinh } from './goi-y.ts';
 import { ketThuc, sauBuoc, sauNguoi, type DongNghiep } from './dong-nghiep.ts';
 import { docKetNoi, luuKetNoi, type KetNoi } from './ket-noi.ts';
@@ -113,7 +114,7 @@ export async function taoQuyTrinh(db: Db, userId: string, d: { company_id?: unkn
   await ghiTin(db, data, 'nguoi', cau);
   await ghiTin(db, data, 'mimi',
     `${nguon === 'ai' ? `Đã dựng bằng AI (${cong})` : phu.length ? `Chưa dùng AI (${lyDoKhongAi}); đã ghép từ các bước có sẵn theo đúng việc bạn nêu: ${phu.join(', ')}` : `Đã dựng từ thư viện${goiY ? ` — ${goiY.khung}` : ''}${lyDoKhongAi ? ` (chưa dùng AI: ${lyDoKhongAi}; mẫu có thể chỉ phủ một phần việc, nhắn ở đây để thêm bước)` : ''}`} · ${TEN_LINH_VUC[kq.linh_vuc]} · ` +
-    `${moTaDem(kq.do_thi, 'nguoi_ai')}. Bấm bước để chỉnh, hoặc nhắn ở đây.${thieuViec.length ? ` ⚠ Workflow này CHƯA phủ: ${thieuViec.join(', ')} — nhắn "thêm bước …" để bổ sung.` : ''}`);
+    `${moTaDem(kq.do_thi, 'nguoi_ai')}. Bấm bước để chỉnh, hoặc nhắn ở đây.${(() => { const nk = nguonKyThuat(goiY && kq.tieu_de === goiY.tieu_de ? goiY.khoa : null, kq.linh_vuc); return nk.length ? ` Dựa trên: ${noiNguon(nk)}.` : ''; })()}${thieuViec.length ? ` ⚠ Workflow này CHƯA phủ: ${thieuViec.join(', ')} — nhắn "thêm bước …" để bổ sung.` : ''}`);
   return String(data.id);
 }
 
@@ -345,6 +346,7 @@ export async function xemQuyTrinh(db: Db, userId: string, id: string): Promise<R
     chuan: kiemChuan(hien, r.linh_vuc as LinhVuc),
     kien_thuc: KIEN_THUC[r.linh_vuc as LinhVuc]?.chuan ?? [],
     lich_su: lich ?? [], tin: tin ?? [],
+    ky_thuat: nguonKyThuat(THU_VIEN.find((m) => m.tieu_de === r.tieu_de)?.khoa, String(r.linh_vuc)),
     _goc_so_buoc: goc.nut.length,
   };
 }

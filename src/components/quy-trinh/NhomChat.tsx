@@ -90,6 +90,12 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
         })}
       </ul>
 
+      {qt.ky_thuat && qt.ky_thuat.length > 0 && (
+        <p data-testid="nguon-ky-thuat" className="border-b border-black/5 bg-white/40 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur"
+          title="Tham chiếu để tra cứu — không phải xác nhận của tổ chức đó">
+          Dựa trên: {qt.ky_thuat.map((n) => `${n.ten.split(' — ')[0]} (${n.to_chuc.replace(/ \(.*\)$/, '')})`).join(' · ')}
+        </p>
+      )}
       <ol className="flex-1 space-y-2.5 overflow-y-auto px-[max(0.75rem,calc((100%-60rem)/2))] py-4 text-sm" aria-live="polite">
         {qt.tin.length === 0 && <li className="pt-6 text-center text-xs text-muted-foreground">Nhóm mới lập. Bấm "Chốt & chạy" để các mèo bắt đầu làm; hoặc nhắn bên dưới để sửa quy trình.</li>}
         {qt.tin.map((t, i) => {
