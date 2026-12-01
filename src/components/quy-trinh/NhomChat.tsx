@@ -11,6 +11,7 @@ import { Meo } from '@/components/agent/AvatarMeo';
 import { tenMeo } from '@/components/quy-trinh/KhungVe';
 import { khoaNgay, nhanNgay } from '@/lib/ngayChat';
 import { NhapSaoKe } from '@/components/sao-ke/NhapSaoKe';
+import { nhanTrangThai } from '@/lib/nhanQuyTrinh';
 import { chayQuyTrinh, suaQuyTrinh, thuLaiBuocDoc, xemQuyTrinh, xuLyBuoc, type ChiTietQuyTrinh } from '@/lib/goiQuyTrinh';
 
 const gio = (s: string) => {
@@ -56,7 +57,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
   const viec = qt.do_thi.nut.filter((n) => n.loai !== 'kich_hoat');
   const canNguoi = viec.filter((n) => buoc[n.id]?.tt === 'can_nguoi');
   const canTai = viec.filter((n) => buoc[n.id]?.tt === 'chan' && n.cong_cu && CAN_SAO_KE.has(n.cong_cu));
-  const trangThai = dangChay ? ({ can_ban: 'Chờ bạn', chan: 'Bị chặn' } as Record<string, string>)[qt.trang_thai_chay ?? ''] ?? 'Đang chạy' : qt.trang_thai === 'xong' ? 'Đã xong' : qt.trang_thai === 'dung' ? 'Đã dừng' : 'Bản nháp';
+  const trangThai = nhanTrangThai(qt);
 
   return (
     <>
@@ -89,7 +90,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
         })}
       </ul>
 
-      <ol className="flex-1 space-y-2.5 overflow-y-auto px-[max(0.75rem,calc((100%-48rem)/2))] py-4 text-sm" aria-live="polite">
+      <ol className="flex-1 space-y-2.5 overflow-y-auto px-[max(0.75rem,calc((100%-60rem)/2))] py-4 text-sm" aria-live="polite">
         {qt.tin.length === 0 && <li className="pt-6 text-center text-xs text-muted-foreground">Nhóm mới lập. Bấm "Chốt & chạy" để các mèo bắt đầu làm; hoặc nhắn bên dưới để sửa quy trình.</li>}
         {qt.tin.map((t, i) => {
           const sang = i === 0 || khoaNgay(qt.tin[i - 1].luc) !== khoaNgay(t.luc);
@@ -147,7 +148,7 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
         </div>
       )}
       {loi && <p role="alert" className="px-3 py-1 text-xs text-destructive">{loi}</p>}
-      <form className="px-[max(0.75rem,calc((100%-48rem)/2))] pb-3 pt-1" onSubmit={(e) => { e.preventDefault(); const c = nhap.trim(); if (c && !dang) { setNhap(''); void lam('chat', () => suaQuyTrinh(id, c)); } }}>
+      <form className="px-[max(0.75rem,calc((100%-60rem)/2))] pb-3 pt-1" onSubmit={(e) => { e.preventDefault(); const c = nhap.trim(); if (c && !dang) { setNhap(''); void lam('chat', () => suaQuyTrinh(id, c)); } }}>
         <div className="flex items-end gap-2 rounded-2xl border border-white/70 bg-white/90 p-2.5 shadow-sm">
           <textarea value={nhap} onChange={(e) => setNhap(e.target.value)} rows={1} maxLength={1000} aria-label="Nhắn vào nhóm để sửa quy trình" disabled={dang === 'chat'}
             placeholder={dang === 'chat' ? 'Đang làm…' : 'Nhắn vào nhóm, ví dụ: thêm bước CFO duyệt nếu trên 200 triệu'}

@@ -18,7 +18,8 @@ import { taoTuMau, thuVien, type MauThuVien } from '@/lib/goiQuyTrinh';
 import CuocGoiMeo from '@/components/quy-trinh/CuocGoiMeo';
 import NhomChat from '@/components/quy-trinh/NhomChat';
 import { khoaNgay, nhanNgay } from '@/lib/ngayChat';
-import { baoDoi, docLs, ghiLs, KHOA_DA_DOC, KHOA_GHIM, useThanhBenMo } from '@/lib/danhBaMeo';
+import { baoDoi, chuaDoc as chuaDocChung, docLs, ghiLs, KHOA_DA_DOC, KHOA_GHIM, useThanhBenMo } from '@/lib/danhBaMeo';
+import { docCoDem } from '@/lib/docCoDem';
 
 const GOI_Y = ['Hôm nay mình cần làm gì?', 'Có gì bất thường không?', 'Mình nên dựng workflow nào cho việc này?'];
 const CAM_XUC = ['👍', '❤️', '😂', '😮'];
@@ -74,8 +75,8 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
   const [giao, setGiao] = useState<string | null>(null);
   const cuoi = useRef<HTMLDivElement>(null);
 
-  const taiDs = useCallback(async () => {
-    try { setDs(await meoDs(companyId)); } catch (e) { setLoi(e instanceof Error ? e.message : 'Chưa đọc được danh bạ.'); }
+  const taiDs = useCallback(async (moi = false) => {
+    try { setDs(await docCoDem(`meo_ds:${companyId}`, 10_000, () => meoDs(companyId), moi)); } catch (e) { setLoi(e instanceof Error ? e.message : 'Chưa đọc được danh bạ.'); }
   }, [companyId]);
   useEffect(() => { void taiDs(); }, [taiDs]);
   useEffect(() => { thuVien().then(setMauDs).catch(() => setMauDs([])); }, []);
@@ -99,7 +100,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
     setDaDoc((d) => { const n = { ...d, [chon]: new Date().toISOString() }; ghiLs(KHOA_DA_DOC, n); setTimeout(baoDoi, 0); return n; });
   }, [chon, tin.length]);
   useEffect(() => { setTimTrong(null); }, [chon]);
-  const chuaDoc = (l: LienHe) => l.meo !== chon && l.tin_cuoi?.vai === 'meo' && (!daDoc[l.meo] || l.tin_cuoi.luc > daDoc[l.meo]);
+  const chuaDoc = (l: LienHe) => chuaDocChung(l, daDoc, chon);
   const doiTinGhim = (m: string, t: TinMeo) => setTinGhim((g) => {
     const n = { ...g };
     if (n[m]?.id === t.id) delete n[m]; else n[m] = { id: t.id, nd: t.noi_dung.replace(/^↩ "[^"\n]*"\n/, '').slice(0, 120) };
@@ -117,7 +118,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
     try {
       const kq = await meoGui(companyId, meo, noiDung);
       setTin((t) => [...t.filter((x) => x.id !== tam.id), kq.nguoi, kq.tra_loi]);
-      void taiDs();
+      void taiDs(true);
       return kq.tra_loi.noi_dung;
     } catch (e) {
       setTin((t) => t.filter((x) => x.id !== tam.id));
@@ -140,7 +141,10 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
   const soChuaDoc = (ds ?? []).filter(chuaDoc).length;
   const loc = (ds ?? []).filter(khop).filter((l) => tab === 'tat_ca' || (tab === 'ghim' ? ghim.includes(l.meo) : chuaDoc(l)))
     .sort((a, b) => Number(ghim.includes(b.meo)) - Number(ghim.includes(a.meo)));
-  const lh = (ds ?? []).find((l) => l.meo === chon) ?? null;
+  // Mở mèo bằng đường dẫn mà danh bạ chưa tải được (đang tải / lỗi / bị giới hạn lượt đọc) vẫn phải mở được CHAT RIÊNG của mèo đó:
+  // dùng hồ sơ tạm (tên theo mã), không rơi về màn "Nhóm mới".
+  const lh: LienHe | null = (ds ?? []).find((l) => l.meo === chon)
+    ?? (chon ? { meo: chon, ten: tenMeo(chon), viec: '', nang_luc: { loai: 'tu_van', that: 'Trò chuyện thường, không cần kết nối gì thêm.', thieu: null, mau: [] }, tin_cuoi: null } : null);
   const tenCuaMau = (k: string) => mauDs.find((m) => m.khoa === k)?.tieu_de ?? k;
 
   const nutGiao = (lhh: LienHe) => lhh.nang_luc.mau.map((k) => (
@@ -200,6 +204,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
         {nhomMo ? <NhomChat id={nhomMo} onVe={() => onChonNhom(null)} onMoKhung={onMoKhung} /> : !lh ? (
           <div className="flex-1 space-y-5 overflow-y-auto p-4">
             <button type="button" onClick={() => datMoi(false)} aria-label="Về danh bạ" className="rounded-lg p-1.5 hover:bg-muted md:hidden"><ArrowLeft size={18} /></button>
+            {loi && <p role="alert" className="mx-auto max-w-md text-center text-xs text-destructive">{loi}</p>}
             <div className="mx-auto max-w-md text-center text-sm text-muted-foreground">
               <p className="font-medium text-foreground">Giao việc cho cả nhóm, hoặc nhắn riêng một mèo</p>
               <p className="mt-1">Mô tả việc để MIMI lập nhóm workflow — các mèo làm, phản ứng với nhau, dừng lại hỏi bạn ở chỗ cần người quyết. Mỗi mèo lo một nghề; trò chuyện riêng không cần kết nối gì thêm.</p>
@@ -241,7 +246,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
                 <button type="button" onClick={() => setTinGhim((g) => { const n = { ...g }; delete n[lh.meo]; ghiLs(KHOA_TIN_GHIM, n); return n; })} aria-label="Bỏ ghim tin" className="rounded p-0.5 hover:bg-muted"><PinOff size={13} /></button>
               </div>
             )}
-            <ol className="flex-1 space-y-2.5 overflow-y-auto px-[max(0.75rem,calc((100%-48rem)/2))] py-4 text-sm" aria-live="polite">
+            <ol className="flex-1 space-y-2.5 overflow-y-auto px-[max(0.75rem,calc((100%-60rem)/2))] py-4 text-sm" aria-live="polite">
               {timTrong?.trim() && !tin.some((t) => t.noi_dung.toLowerCase().includes(timTrong.trim().toLowerCase())) && <li className="pt-6 text-center text-xs text-muted-foreground">Không có tin nào khớp.</li>}
               {tin.length === 0 && !dang && (
                 <li className="flex flex-wrap justify-center gap-2 pt-6">
@@ -285,7 +290,7 @@ export default function PhongChatMeo({ companyId, nhom, nhomMo, onChonNhom, onMo
               <div ref={cuoi} />
             </ol>
             {loi && <p role="alert" className="px-3 py-1 text-xs text-destructive">{loi}</p>}
-            <form className="px-[max(0.75rem,calc((100%-48rem)/2))] pb-3 pt-1" onSubmit={(e) => { e.preventDefault(); void gui(nhap); }}>
+            <form className="px-[max(0.75rem,calc((100%-60rem)/2))] pb-3 pt-1" onSubmit={(e) => { e.preventDefault(); void gui(nhap); }}>
               {trich && (
                 <div className="mb-1.5 flex items-center gap-2 rounded-lg border-l-2 border-slate-400 bg-muted px-2.5 py-1 text-xs text-muted-foreground">
                   <Reply size={12} aria-hidden /><span className="min-w-0 flex-1 truncate">Đang trả lời: {trich.noi_dung.replace(RE_TRICH, '$2')}</span>

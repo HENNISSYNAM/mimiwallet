@@ -13,6 +13,7 @@ import PhongChatMeo from '@/components/quy-trinh/PhongChatMeo';
 import { docBang } from '@/lib/goiSpace';
 import { dsQuyTrinh, taoQuyTrinh, taoTuMau, thuVien, type DongQuyTrinh, type MauThuVien } from '@/lib/goiQuyTrinh';
 import { idCongTyDangDung } from '@/lib/congTyDangDung';
+import { docCoDem } from '@/lib/docCoDem';
 
 export const TEN_LV: Record<string, string> = {
   tai_chinh: 'Tài chính & thuế', thanh_toan: 'Thanh toán', bao_mat: 'Bảo mật', ho_so: 'Hồ sơ', nhan_su: 'Nhân sự', cong_viec: 'Công việc',
@@ -33,9 +34,9 @@ export default function AgenticSpacePage() {
   const qtMo = thamSo.get('qt');
   const nhomMo = UUID_RE.test(thamSo.get('nhom') ?? '') ? thamSo.get('nhom') : null;
 
-  const tai = useCallback(async () => {
+  const tai = useCallback(async (moi = false) => {
     try {
-      const [q, m, b, id] = await Promise.all([dsQuyTrinh(), thuVien().catch(() => []), docBang().catch(() => null), idCongTyDangDung().catch(() => null)]);
+      const [q, m, b, id] = await Promise.all([docCoDem('qt_ds', 10_000, dsQuyTrinh, moi), thuVien().catch(() => []), docBang().catch(() => null), idCongTyDangDung().catch(() => null)]);
       setDs(q); setMau(m);
       const kd = b?.khach ?? [];
       setKhachDs(kd);
@@ -51,7 +52,7 @@ export default function AgenticSpacePage() {
   const tao = async (f: () => Promise<string>, ten: string) => {
     if (!khach) return;
     setDang(ten); setLoi(null);
-    try { const id = await f(); await tai(); chonNhom(id); setCau(''); } catch (e) { setLoi(e instanceof Error ? e.message : 'Chưa dựng được workflow.'); } finally { setDang(null); }
+    try { const id = await f(); await tai(true); chonNhom(id); setCau(''); } catch (e) { setLoi(e instanceof Error ? e.message : 'Chưa dựng được workflow.'); } finally { setDang(null); }
   };
   const mauLoc = mau.filter((m) => !lv || m.linh_vuc === lv);
 
@@ -106,7 +107,7 @@ export default function AgenticSpacePage() {
     // Tràn hết vùng nội dung (bù phần đệm của <main>) với cùng nền vòng hạt của màn Hỏi MIMI; khung chat nổi trên nền đó.
     <section aria-label="Agentic AI Space" className="mimi-tro-ly-nen relative -mx-4 -mb-24 -mt-4 overflow-hidden px-4 pb-0 pt-4 lg:-mx-6 lg:-mb-6 lg:-mt-6 lg:px-6 lg:pt-5">
       <NenVongHat />
-      <div className="relative z-10 mx-auto w-full max-w-6xl space-y-3">
+      <div className="relative z-10 w-full space-y-3">
         <ThanhTabHome className="justify-center" />
         {khach
           ? <PhongChatMeo companyId={khach} nhom={(ds ?? []).filter((q) => q.company_id === khach).map((q) => ({ id: q.id, tieu_de: q.tieu_de }))}

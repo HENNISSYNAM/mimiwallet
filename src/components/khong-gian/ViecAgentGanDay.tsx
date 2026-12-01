@@ -7,13 +7,11 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CircleCheck, CircleDot, PencilLine } from 'lucide-react';
 import { dsQuyTrinh, type DongQuyTrinh } from '@/lib/goiQuyTrinh';
 import { idCongTyDangDung } from '@/lib/congTyDangDung';
+import { nhanTrangThai } from '@/lib/nhanQuyTrinh';
 
 const THU_TU: Record<string, number> = { dang_chay: 0, nhap: 1, dung: 2, xong: 3 };
 const TEN_TT: Record<string, string> = { nhap: 'Bản nháp', dang_chay: 'Đang chạy', xong: 'Xong', dung: 'Đã dừng' };
-const TEN_CHAY: Record<string, string> = { dang: 'Đang chạy', can_ban: 'Chờ bạn', chan: 'Bị chặn' };
-/** MỘT nhãn cho mọi nơi: đang chạy thì lấy trạng thái chạy thật (`trangThai` ở máy chủ) — không còn "Đang chạy" ở Home khi màn chi tiết ghi "Bị chặn". */
-export const nhanTrangThai = (q: Pick<DongQuyTrinh, 'trang_thai' | 'trang_thai_chay'>) =>
-  q.trang_thai === 'dang_chay' ? (TEN_CHAY[q.trang_thai_chay ?? 'dang'] ?? 'Đang chạy') : (TEN_TT[q.trang_thai] ?? q.trang_thai);
+export { nhanTrangThai };
 
 export function chonQuyTrinhHome(ds: DongQuyTrinh[], companyId: string | null, toiDa = 5): DongQuyTrinh[] {
   return ds.filter((q) => q.company_id === companyId)
@@ -40,7 +38,7 @@ export function ViecAgentGanDay({ lan = 0 }: { lan?: number }) {
       <ul className="divide-y">
         {ds.map((q) => (
           <li key={q.id}>
-            <Link to={`/dashboard/space/${q.id}`} className="flex items-center gap-3 py-2 text-sm hover:opacity-80">
+            <Link to={`/dashboard/space?nhom=${q.id}`} className="flex items-center gap-3 py-2 text-sm hover:opacity-80">
               {q.trang_thai === 'dang_chay' ? <CircleDot size={16} className="shrink-0 text-primary" aria-hidden />
                 : q.trang_thai === 'nhap' ? <PencilLine size={16} className="shrink-0 text-amber-600" aria-hidden />
                   : <CircleCheck size={16} className="shrink-0 text-muted-foreground" aria-hidden />}

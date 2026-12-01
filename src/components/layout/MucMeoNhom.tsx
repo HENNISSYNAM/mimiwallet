@@ -12,12 +12,12 @@ import { meoDs, type LienHe } from '@/lib/goiChatMeo';
 import { dsQuyTrinh, type DongQuyTrinh } from '@/lib/goiQuyTrinh';
 import { idCongTyDangDung } from '@/lib/congTyDangDung';
 import { chuaDoc, useDanhBa } from '@/lib/danhBaMeo';
+import { docCoDem } from '@/lib/docCoDem';
+import { nhanTrangThai } from '@/lib/nhanQuyTrinh';
 
 const DUONG_SPACE = '/dashboard/space';
 const TOI_DA_GON = 5;
 
-const TEN_CHAY: Record<string, string> = { dang: 'Đang chạy', can_ban: 'Chờ bạn', chan: 'Bị chặn' };
-const nhanNhom = (q: DongQuyTrinh) => (q.trang_thai === 'dang_chay' ? TEN_CHAY[q.trang_thai_chay ?? 'dang'] ?? 'Đang chạy' : q.trang_thai === 'xong' ? 'Xong' : q.trang_thai === 'dung' ? 'Đã dừng' : 'Bản nháp');
 
 export function MucMeoNhom({ tim = '', onDaChon }: { tim?: string; onDaChon?: () => void }) {
   const navigate = useNavigate();
@@ -36,10 +36,10 @@ export function MucMeoNhom({ tim = '', onDaChon }: { tim?: string; onDaChon?: ()
     let huy = false;
     (async () => {
       try {
-        const [id, q] = await Promise.all([idCongTyDangDung(), dsQuyTrinh()]);
+        const [id, q] = await Promise.all([idCongTyDangDung(), docCoDem('qt_ds', 10_000, dsQuyTrinh)]);
         if (!id || huy) return;
         setNhom(q.filter((x) => x.company_id === id).sort((a, b) => b.cap_nhat_luc.localeCompare(a.cap_nhat_luc)));
-        const d = await meoDs(id);
+        const d = await docCoDem(`meo_ds:${id}`, 10_000, () => meoDs(id));
         if (!huy) setDs(d);
       } catch { /* chưa đăng nhập / chưa có công ty: không hiện mục này, thanh bên vẫn dùng bình thường */ }
     })();
@@ -76,7 +76,7 @@ export function MucMeoNhom({ tim = '', onDaChon }: { tim?: string; onDaChon?: ()
               <button type="button" onClick={() => di(`?nhom=${g.id}`)} aria-current={nhomMo === g.id ? 'page' : undefined} title={g.tieu_de} className={`${HANG} ${hangMau(nhomMo === g.id)}`}>
                 <Users size={16} className="shrink-0 text-muted-foreground" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{g.tieu_de}</span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">{nhanNhom(g)}</span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">{nhanTrangThai(g)}</span>
               </button>
             </li>
           ))}

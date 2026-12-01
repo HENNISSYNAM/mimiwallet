@@ -1,13 +1,12 @@
 /**
- * Thanh tab của Home (22/11/2026) — học thanh "New · Overview · Agents" của ClickUp Home, chỉ 3 tab. Kết nối đã có ở
+ * Thanh tab của Home (22/11/2026) — học thanh "New · Overview · Agents" của ClickUp Home, chỉ 2 tab (Tổng quan đã bỏ khỏi thanh tab, 01/12/2026). Kết nối đã có ở
  * thanh bên và dưới ô hỏi nên không lặp ở đây. Bỏ cái dở: không có tab "Coming soon", không có menu thả xuống lồng.
  */
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, MessageCircle, Orbit } from 'lucide-react';
+import { MessageCircle, Orbit } from 'lucide-react';
 
 export const TAB_HOME = [
   { den: '/dashboard', ten: 'Hỏi MIMI', icon: MessageCircle },
-  { den: '/dashboard/tong-quan', ten: 'Tổng quan', icon: LayoutDashboard },
   { den: '/dashboard/space', ten: 'Agentic AI Space', icon: Orbit },
 ] as const;
 

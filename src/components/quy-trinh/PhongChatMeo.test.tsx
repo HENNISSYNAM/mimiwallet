@@ -145,3 +145,20 @@ describe('phòng trò chuyện kiểu Zalo', () => {
     expect(within(cuocTro).getByText('Hạn thuế khi nào?')).toBeTruthy();
   });
 });
+
+describe('mở mèo từ đường dẫn (?meo=) — bấm mèo ở thanh bên phải mở CHAT RIÊNG, không về màn Nhóm mới', () => {
+  beforeEach(() => { Object.values(gia).forEach((f) => f.mockReset()); gia.ds.mockResolvedValue(ds); gia.tin.mockResolvedValue([]); gia.tv.mockResolvedValue([]); });
+  it('meoMo có giá trị → mở đúng cuộc trò chuyện riêng với mèo đó', async () => {
+    render(<PhongChatMeo companyId="c1" nhom={[]} nhomMo={null} onChonNhom={vi.fn()} onMoKhung={vi.fn()} moi={<p>khung moi</p>} meoMo="thue" />);
+    const cuocTro = await screen.findByRole('region', { name: 'Cuộc trò chuyện' });
+    expect(await within(cuocTro).findByLabelText('Nhắn Mèo Thuế')).toBeTruthy();
+    expect(screen.queryByText('khung moi')).toBeNull();
+  });
+  it('đang ở "Nhóm mới" (moiMoNgoai) rồi chuyển sang mèo → thấy chat mèo, không còn khung Nhóm mới', async () => {
+    const { rerender } = render(<PhongChatMeo companyId="c1" nhom={[]} nhomMo={null} onChonNhom={vi.fn()} onMoKhung={vi.fn()} moi={<p>khung moi</p>} moiMoNgoai />);
+    expect(await screen.findByText('khung moi')).toBeTruthy();
+    rerender(<PhongChatMeo companyId="c1" nhom={[]} nhomMo={null} onChonNhom={vi.fn()} onMoKhung={vi.fn()} moi={<p>khung moi</p>} moiMoNgoai={false} meoMo="thue" />);
+    expect(await screen.findByLabelText('Nhắn Mèo Thuế')).toBeTruthy();
+    expect(screen.queryByText('khung moi')).toBeNull();
+  });
+});

@@ -84,8 +84,7 @@ describe('Home = Tổng quan tài chính', () => {
     ve();
     await screen.findByTestId('cau-dau');
     const tab = screen.getByRole('navigation', { name: 'Home' });
-    expect(within(tab).getAllByRole('link').map((a) => a.textContent)).toEqual(['Hỏi MIMI', 'Tổng quan', 'Agentic AI Space']);
-    expect(within(tab).getByRole('link', { name: 'Tổng quan' }).getAttribute('aria-current')).toBe('page');
+    expect(within(tab).getAllByRole('link').map((a) => a.textContent)).toEqual(['Hỏi MIMI', 'Agentic AI Space']);
     expect(screen.getByText('NGUYEN VAN A — tien hang')).toBeTruthy();
     // Không lặp ô Hỏi MIMI (đã có tab Hỏi MIMI).
     expect(screen.queryByLabelText('Câu hỏi cho MIMI')).toBeNull();
