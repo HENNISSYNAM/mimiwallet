@@ -396,13 +396,8 @@ export default function TroLyPage() {
 
           {/* Ô hỏi, chip nhóm việc nằm bên trong như mẫu. Dải năng lượng ngay trên ô, kiểu Claude (13/10/2026). */}
           <div className="mt-6 text-left"><DaiNangLuong /></div>
-          {/* 01/12/2026: chỉ MỘT nơi dựng workflow — Agentic AI Space → Nhóm mới. Ở đây chỉ còn lối tắt, không có ô dựng thứ hai. */}
-          <div className="mx-auto mt-6 flex max-w-3xl justify-center gap-1 text-sm">
-            <span className="rounded-t-xl bg-card px-4 py-1.5 font-medium text-foreground shadow-sm">Hỏi MIMI</span>
-            <button type="button" onClick={() => navigate('/dashboard/space?moi=1')} className="rounded-t-xl px-4 py-1.5 text-muted-foreground transition hover:text-foreground">
-              Giao việc cho nhóm mèo →
-            </button>
-          </div>
+          {/* Chỉ MỘT nơi dựng workflow: Agentic AI Space → Nhóm mới. Home không có ô hay lối tắt thứ hai (01/12/2026). */}
+          <div className="mt-6" />
           <form
             onSubmit={(e) => { e.preventDefault(); guiO(nhap); }}
             className="mx-auto mt-0 max-w-3xl rounded-2xl border border-border bg-card text-left shadow-[0_8px_30px_hsla(220,30%,20%,0.08)]"
