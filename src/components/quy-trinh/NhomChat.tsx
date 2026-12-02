@@ -6,13 +6,13 @@
  * hiện thành thẻ ngay trên ô nhắn. Muốn xem sơ đồ đầy đủ thì bấm "Mở khung".
  */
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, CircleDashed, LayoutGrid, Loader2, OctagonAlert, Play, RotateCw, Send } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, CircleDashed, Download, FileText, LayoutGrid, Loader2, OctagonAlert, Play, RotateCw, Send } from 'lucide-react';
 import { Meo } from '@/components/agent/AvatarMeo';
 import { tenMeo } from '@/components/quy-trinh/KhungVe';
 import { khoaNgay, nhanNgay } from '@/lib/ngayChat';
 import { NhapSaoKe } from '@/components/sao-ke/NhapSaoKe';
 import { nhanTrangThai } from '@/lib/nhanQuyTrinh';
-import { chayQuyTrinh, suaQuyTrinh, thuLaiBuocDoc, xemQuyTrinh, xuLyBuoc, type ChiTietQuyTrinh } from '@/lib/goiQuyTrinh';
+import { chayQuyTrinh, nhanTinNhom, thuLaiBuocDoc, urlTaiLieu, xemQuyTrinh, xuLyBuoc, type ChiTietQuyTrinh, type ChipTaiLieu } from '@/lib/goiQuyTrinh';
 
 const gio = (s: string) => {
   const d = new Date(s);
@@ -21,8 +21,24 @@ const gio = (s: string) => {
 const TT_BUOC: Record<string, string> = { cho: 'Chờ', can_nguoi: 'Chờ người', chan: 'Bị chặn', xong: 'Xong', tu_choi: 'Cần sửa', bo_qua: 'Bỏ qua' };
 /** Công cụ cần sao kê ngân hàng: bước kẹt vì chưa có dữ liệu thì cho người tải sao kê lên ngay trong nhóm rồi chạy tiếp. */
 const CAN_SAO_KE = new Set(['doc_sao_ke', 'tim_tra_trung', 'quet_bat_thuong', 'doi_soat_sao_ke']);
+const GOI_Y_NHANH = ['Xong được những gì?', 'Đang chờ ai?', 'Cho mình xem tài liệu'];
+const kichThuoc = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const NUT = 'rounded-full border px-3 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50';
 const NUT_CHINH = 'inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-medium text-white disabled:opacity-50 dark:bg-white dark:text-slate-900';
+
+/** Chip tài liệu: tên, loại, kích thước, nhãn Bản nháp / Dữ liệu mẫu, nút Tải xuống (liên kết ký có hạn ngắn lấy lúc bấm). */
+function ChipTep({ t, tai, dang }: { t: ChipTaiLieu; tai: (id: string) => void; dang: boolean }) {
+  return (
+    <div data-testid="chip-tai-lieu" className="flex items-center gap-2 rounded-xl border bg-background px-2.5 py-1.5 text-xs">
+      <FileText size={14} aria-hidden className="shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-foreground">{t.ten}</span>
+        <span className="text-muted-foreground">.{t.loai} · {kichThuoc(t.kich_thuoc)} · {t.du_lieu_mau ? 'Dữ liệu mẫu' : 'Bản nháp'}</span>
+      </span>
+      <button type="button" disabled={dang} onClick={() => tai(t.id)} aria-label={`Tải xuống ${t.ten}`} className={`${NUT} inline-flex items-center gap-1`}><Download size={12} /> Tải xuống</button>
+    </div>
+  );
+}
 
 export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: () => void; onMoKhung: (id: string) => void }) {
   const [qt, setQt] = useState<ChiTietQuyTrinh | null>(null);
@@ -30,6 +46,8 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
   const [nhap, setNhap] = useState('');
   const [dang, setDang] = useState<string | null>(null);
   const [moTai, setMoTai] = useState<string | null>(null);
+  const [moTep, setMoTep] = useState(false);
+  const [dangTai, setDangTai] = useState(false);
   const cuoi = useRef<HTMLDivElement>(null);
 
   const tai = useCallback(async () => {
@@ -47,6 +65,14 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
   const lam = async (ten: string, f: () => Promise<void>) => {
     setDang(ten); setLoi(null);
     try { await f(); await tai(); } catch (e) { setLoi(e instanceof Error ? e.message : 'Chưa thực hiện được.'); } finally { setDang(null); }
+  };
+
+  const taiTep = async (tlId: string) => {
+    setDangTai(true); setLoi(null);
+    try {
+      const r = await urlTaiLieu(tlId);
+      const a = document.createElement('a'); a.href = r.url; a.download = r.ten; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { setLoi(e instanceof Error ? e.message : 'Chưa tải được tài liệu.'); } finally { setDangTai(false); }
   };
 
   if (!qt) return <div className="m-auto p-6 text-sm text-muted-foreground">{loi ? <span role="alert" className="text-destructive">{loi}</span> : 'Đang mở nhóm…'}</div>;
@@ -90,6 +116,23 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
         })}
       </ul>
 
+      {(qt.tai_lieu?.length ?? 0) > 0 && (
+        <section aria-label="Tài liệu của quy trình" className="border-b border-black/5 bg-white/45 px-3 py-1.5 text-xs backdrop-blur">
+          <button type="button" onClick={() => setMoTep((v) => !v)} aria-expanded={moTep} className="flex w-full items-center gap-1.5 font-medium text-foreground">
+            <FileText size={13} aria-hidden /> Tài liệu của quy trình ({qt.tai_lieu!.length}) <ChevronDown size={13} className={moTep ? 'rotate-180' : ''} aria-hidden />
+          </button>
+          {moTep && (
+            <div className="mt-1.5 space-y-2" data-testid="panel-tai-lieu">
+              {[...viec.map((n) => ({ id: n.id, ten: n.ten })), { id: 'tong_hop', ten: 'Cả quy trình' }].filter((n) => qt.tai_lieu!.some((d) => d.nut_id === n.id)).map((n) => (
+                <div key={n.id}>
+                  <p className="mb-1 text-[11px] text-muted-foreground">{n.ten}</p>
+                  <div className="space-y-1">{qt.tai_lieu!.filter((d) => d.nut_id === n.id).map((d) => <ChipTep key={d.id} t={d} tai={(x) => void taiTep(x)} dang={dangTai} />)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       {qt.ky_thuat && qt.ky_thuat.length > 0 && (
         <p data-testid="nguon-ky-thuat" className="border-b border-black/5 bg-white/40 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur"
           title="Tham chiếu để tra cứu — không phải xác nhận của tổ chức đó">
@@ -119,7 +162,8 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
               <Meo khoa={t.meo} co={30} ten={tenMeo(t.meo)} />
               <div className="min-w-0">
                 <p className="text-[11px] font-medium text-muted-foreground">{tenMeo(t.meo)}</p>
-                <p className="rounded-2xl rounded-tl-sm bg-background px-3 py-2 text-foreground shadow-sm">{t.noi_dung}</p>
+                <p className="whitespace-pre-line rounded-2xl rounded-tl-sm bg-background px-3 py-2 text-foreground shadow-sm">{t.noi_dung}</p>
+                {t.tai_lieu && t.tai_lieu.length > 0 && <div className="mt-1 space-y-1" aria-label="Tài liệu">{t.tai_lieu.map((f) => <ChipTep key={f.id} t={f} tai={(x) => void taiTep(x)} dang={dangTai} />)}</div>}
                 {chip}<p className="mt-0.5 text-[10px] text-muted-foreground">{gio(t.luc)}</p>
               </div>
             </li></Fragment>
@@ -154,13 +198,16 @@ export default function NhomChat({ id, onVe, onMoKhung }: { id: string; onVe: ()
         </div>
       )}
       {loi && <p role="alert" className="px-3 py-1 text-xs text-destructive">{loi}</p>}
-      <form className="px-[max(0.75rem,calc((100%-60rem)/2))] pb-3 pt-1" onSubmit={(e) => { e.preventDefault(); const c = nhap.trim(); if (c && !dang) { setNhap(''); void lam('chat', () => suaQuyTrinh(id, c)); } }}>
+      <div className="flex flex-wrap gap-1.5 px-[max(0.75rem,calc((100%-60rem)/2))] pt-1" aria-label="Gợi ý nhanh">
+        {GOI_Y_NHANH.map((g) => <button key={g} type="button" onClick={() => { void lam('chat', () => nhanTinNhom(id, g)); }} className={NUT}>{g}</button>)}
+      </div>
+      <form className="px-[max(0.75rem,calc((100%-60rem)/2))] pb-3 pt-1" onSubmit={(e) => { e.preventDefault(); const c = nhap.trim(); if (c) { setNhap(''); void lam('chat', () => nhanTinNhom(id, c)); } }}>
         <div className="flex items-end gap-2 rounded-2xl border border-white/70 bg-white/90 p-2.5 shadow-sm">
-          <textarea value={nhap} onChange={(e) => setNhap(e.target.value)} rows={1} maxLength={1000} aria-label="Nhắn vào nhóm để sửa quy trình" disabled={dang === 'chat'}
-            placeholder={dang === 'chat' ? 'Đang làm…' : 'Nhắn vào nhóm, ví dụ: thêm bước CFO duyệt nếu trên 200 triệu'}
+          <textarea value={nhap} onChange={(e) => setNhap(e.target.value)} rows={1} maxLength={1000} aria-label="Nhắn vào nhóm"
+            placeholder="Nhắn với các mèo: hỏi tiến độ, tài liệu, hoặc ví dụ: thêm bước CFO duyệt nếu trên 200 triệu"
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); (e.currentTarget.form as HTMLFormElement).requestSubmit(); } }}
             className="max-h-24 flex-1 resize-none bg-transparent text-sm outline-none" />
-          <button type="submit" disabled={!nhap.trim() || !!dang} aria-label="Gửi" className="rounded-full bg-slate-900 p-1.5 text-white disabled:opacity-40 dark:bg-white dark:text-slate-900"><Send size={15} /></button>
+          <button type="submit" disabled={!nhap.trim()} aria-label="Gửi" className="rounded-full bg-slate-900 p-1.5 text-white disabled:opacity-40 dark:bg-white dark:text-slate-900"><Send size={15} /></button>
         </div>
       </form>
     </>

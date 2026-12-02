@@ -8,6 +8,7 @@
  * Từ chối ở bước duyệt → cả lượt chạy dừng. Mọi mốc giờ được ghi để đo hiệu suất THẬT.
  */
 import { thuTu, type DoThiHien, type NutHien } from './do-thi.ts';
+import type { TaiLieuRef } from '../tai-lieu-qt/kieu.ts';
 
 /** Tên người đọc được của công cụ chưa kết nối — không lộ mã nội bộ như `doi_soat_sao_ke` ra màn hình. */
 const TEN_CONG_CU: Record<string, string> = {
@@ -19,13 +20,17 @@ const TEN_CONG_CU: Record<string, string> = {
 export const tenCongCu = (cc: string | null) => (cc ? TEN_CONG_CU[cc] ?? cc.replace(/_/g, ' ') : 'công cụ');
 
 export type TrangThaiNut = 'cho' | 'can_nguoi' | 'chan' | 'xong' | 'tu_choi' | 'bo_qua';
-export interface BuocChay { tt: TrangThaiNut; bat_dau?: string; ket_thuc?: string; ket_qua?: string; ai_lam?: 'agent' | 'nguoi'; nhanh?: 'dat' | 'can_sua'; nguoi?: string }
+export interface BuocChay { tt: TrangThaiNut; bat_dau?: string; ket_thuc?: string; ket_qua?: string; ai_lam?: 'agent' | 'nguoi'; nhanh?: 'dat' | 'can_sua'; nguoi?: string;
+  /** Tài liệu THẬT bước agent đã tạo và lưu (02/12/2026). Bước agent chỉ thành `xong` khi tài liệu của nó đã lưu được. */
+  tai_lieu?: TaiLieuRef[] }
 export type TrangThaiChay = 'dang' | 'can_ban' | 'chan' | 'xong' | 'dung';
 export interface LanChay { buoc: Record<string, BuocChay>; bat_dau: string; ket_thuc?: string }
 
 /** Kết quả các bước đã xong trước đó (theo thứ tự chạy) — để bước tổng hợp / báo cáo dùng số liệu THẬT thay vì để trống "[cần điền]". */
-export interface KetQuaTruoc { ten: string; ket_qua: string }
-export type ThucThi = (n: NutHien, truoc?: KetQuaTruoc[]) => Promise<string>;
+export interface KetQuaTruoc { ten: string; ket_qua: string; cong_cu?: string | null; tai_lieu?: TaiLieuRef[] }
+/** Kết quả một bước agent: câu tóm tắt + tài liệu đã lưu. Chuỗi trần vẫn chạy (tương thích ngược, không có tài liệu). */
+export interface KetQuaBuoc { tom_tat: string; tai_lieu?: TaiLieuRef[] }
+export type ThucThi = (n: NutHien, truoc?: KetQuaTruoc[]) => Promise<string | KetQuaBuoc>;
 
 export function lanChayMoi(d: DoThiHien, bayGio: string): LanChay {
   return { bat_dau: bayGio, buoc: Object.fromEntries(d.nut.map((n) => [n.id, { tt: 'cho' as TrangThaiNut }])) };
@@ -68,9 +73,11 @@ export async function diTiep(d: DoThiHien, l0: LanChay, thucThi: ThucThi, gio: (
       try {
         const truoc: KetQuaTruoc[] = thu.flatMap((tid) => {
           const bt = l.buoc[tid]; const nt = d.nut.find((x) => x.id === tid);
-          return tid !== id && bt?.tt === 'xong' && bt.ket_qua && nt && nt.loai !== 'kich_hoat' ? [{ ten: nt.ten, ket_qua: bt.ket_qua }] : [];
+          return tid !== id && bt?.tt === 'xong' && bt.ket_qua && nt && nt.loai !== 'kich_hoat' ? [{ ten: nt.ten, ket_qua: bt.ket_qua, cong_cu: nt.cong_cu, ...(bt.tai_lieu?.length ? { tai_lieu: bt.tai_lieu } : {}) }] : [];
         });
-        b.ket_qua = (await thucThi(n, truoc)).slice(0, 600);
+        const kq = await thucThi(n, truoc);
+        b.ket_qua = (typeof kq === 'string' ? kq : kq.tom_tat).slice(0, 600);
+        if (typeof kq !== 'string' && kq.tai_lieu?.length) b.tai_lieu = kq.tai_lieu; else delete b.tai_lieu;
         b.tt = 'xong'; b.ai_lam = 'agent'; b.ket_thuc = gio();
       } catch (e) {
         b.tt = 'chan'; b.ket_qua = `Agent chưa làm được: ${e instanceof Error ? e.message.slice(0, 200) : 'lỗi không rõ'} — người có thể làm tay.`;

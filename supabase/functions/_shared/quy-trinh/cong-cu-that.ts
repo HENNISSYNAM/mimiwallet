@@ -17,8 +17,8 @@ type Db = any;
 type Row = Record<string, any>;
 
 const tien = (n: number) => `${Math.round(n).toLocaleString('vi-VN')} ₫`;
-const homNayVN = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-const lui = (homNay: string, ngay: number) => { const d = new Date(`${homNay}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ngay); return d.toISOString().slice(0, 10); };
+export const homNayVN = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+export const lui = (homNay: string, ngay: number) => { const d = new Date(`${homNay}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ngay); return d.toISOString().slice(0, 10); };
 const soNgay = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400_000);
 
 export class ThieuDuLieu extends Error {}
@@ -69,18 +69,31 @@ export function tomTatTraTrung(ds: ReturnType<typeof timTraTrung>): string {
 
 // ── Đọc CSDL ────────────────────────────────────────────────────────────────
 
-async function docGiaoDich(db: Db, companyId: string, tu: string) {
+export async function docGiaoDich(db: Db, companyId: string, tu: string) {
   const laDemo = await congTyLaDemo(db, companyId);
   return await docHet((a, b) => locMinhHoa(db.from('transactions')
     .select('id, amount, type, transaction_date, merchant_name, counter_account_name, counter_account_number, payment_reference, is_synthetic')
     .eq('company_id', companyId), laDemo).gte('transaction_date', tu).order('id', { ascending: true }).range(a, b), 'giao dịch') as unknown as Row[];
 }
-async function docHoaDon(db: Db, companyId: string): Promise<HoaDonBan[]> {
+export async function docHoaDon(db: Db, companyId: string): Promise<HoaDonBan[]> {
   const laDemo = await congTyLaDemo(db, companyId);
   const { data, error } = await locMinhHoa(db.from('invoices').select('id, invoice_number, client_name, total, issued_date, due_date, status, is_synthetic')
     .eq('company_id', companyId), laDemo).in('status', ['pending', 'overdue']).limit(1000);
   if (error) throw new Error(`không đọc được hoá đơn: ${error.message}`);
   return ((data ?? []) as Row[]).map((h) => ({ id: String(h.id), invoice_number: String(h.invoice_number), client_name: String(h.client_name), total: Number(h.total), issued_date: String(h.issued_date), due_date: String(h.due_date), status: String(h.status) }));
+}
+
+
+export const tienVaoTu = (gd: readonly Row[]): TienVe[] => gd.filter((x) => chieuTien(x as { type: string; amount: number }) === 'vao').map((x) => ({ id: String(x.id), so_tien: doLonTien(x as { amount: number }), ngay: String(x.transaction_date), ten_nguoi_chuyen: String(x.counter_account_name ?? x.merchant_name ?? ''), noi_dung: x.payment_reference ? String(x.payment_reference) : String(x.merchant_name ?? '') }));
+export const khoanRaTu = (gd: readonly Row[]): KhoanRa[] => gd.filter((x) => chieuTien(x as { type: string; amount: number }) === 'ra').map((x) => ({ id: String(x.id), so_tien: doLonTien(x as { amount: number }), ngay: String(x.transaction_date), ten_nguoi_nhan: (x.counter_account_name ?? x.merchant_name ?? null) as string | null, so_tai_khoan: (x.counter_account_number ?? null) as string | null, noi_dung: (x.payment_reference ?? null) as string | null }));
+export const hoaDonChoTu = (hd: readonly HoaDonBan[]): HoaDonCho[] => hd.map((h) => ({ id: h.id, so_hoa_don: h.invoice_number, ten_khach: h.client_name, tong: h.total, ngay_lap: h.issued_date }));
+
+export function tomTatBatThuong(r: { canh_bao: { khoan: KhoanRa; muc_do: string; dau_hieu: { ma: string }[] }[]; lich_su_du: boolean; so_khoan_da_xet: number }): string {
+  if (!r.so_khoan_da_xet) throw new ThieuDuLieu('chưa có giao dịch ngân hàng để quét — liên kết ngân hàng trước');
+  if (!r.canh_bao.length) return `Đã quét ${r.so_khoan_da_xet} giao dịch 30 ngày: không có dấu hiệu bất thường theo luật.${r.lich_su_du ? '' : ' Lịch sử chưa đủ dài, kết quả có thể thiếu.'}`;
+  const cao = r.canh_bao.filter((c) => c.muc_do === 'cao').length;
+  const top = r.canh_bao.slice(0, 3).map((c) => `${c.khoan.ten_nguoi_nhan ?? c.khoan.so_tai_khoan ?? 'không rõ'} ${tien(c.khoan.so_tien)} (${c.dau_hieu.map((d) => d.ma).join(', ')})`);
+  return `Quét ${r.so_khoan_da_xet} giao dịch 30 ngày: ${r.canh_bao.length} cảnh báo (${cao} mức cao). ${top.join('; ')}.`;
 }
 
 export const CONG_CU_THAT = ['hoa_don', 'doi_soat_sao_ke', 'quet_bat_thuong', 'tim_tra_trung'] as const;
@@ -91,21 +104,14 @@ export async function chayCongCuThat(cc: string, db: Db, companyId: string): Pro
     case 'hoa_don': return tomTatHoaDon(await docHoaDon(db, companyId), homNay);
     case 'doi_soat_sao_ke': {
       const [gd, hd] = await Promise.all([docGiaoDich(db, companyId, lui(homNay, 90)), docHoaDon(db, companyId)]);
-      const vao: TienVe[] = gd.filter((x) => chieuTien(x as { type: string; amount: number }) === 'vao').map((x) => ({ id: String(x.id), so_tien: doLonTien(x as { amount: number }), ngay: String(x.transaction_date), ten_nguoi_chuyen: String(x.counter_account_name ?? x.merchant_name ?? ''), noi_dung: x.payment_reference ? String(x.payment_reference) : String(x.merchant_name ?? '') }));
-      return tomTatDoiSoat(vao, hd.map((h) => ({ id: h.id, so_hoa_don: h.invoice_number, ten_khach: h.client_name, tong: h.total, ngay_lap: h.issued_date })));
+      return tomTatDoiSoat(tienVaoTu(gd), hoaDonChoTu(hd));
     }
     case 'quet_bat_thuong': {
       const laDemo = await congTyLaDemo(db, companyId);
-      const r = await quetCongTy(db, companyId, homNay, 30, laDemo);
-      if (!r.so_khoan_da_xet) throw new ThieuDuLieu('chưa có giao dịch ngân hàng để quét — liên kết ngân hàng trước');
-      if (!r.canh_bao.length) return `Đã quét ${r.so_khoan_da_xet} giao dịch 30 ngày: không có dấu hiệu bất thường theo luật.${r.lich_su_du ? '' : ' Lịch sử chưa đủ dài, kết quả có thể thiếu.'}`;
-      const cao = r.canh_bao.filter((c) => c.muc_do === 'cao').length;
-      const top = r.canh_bao.slice(0, 3).map((c) => `${c.khoan.ten_nguoi_nhan ?? c.khoan.so_tai_khoan ?? 'không rõ'} ${tien(c.khoan.so_tien)} (${c.dau_hieu.map((d) => d.ma).join(', ')})`);
-      return `Quét ${r.so_khoan_da_xet} giao dịch 30 ngày: ${r.canh_bao.length} cảnh báo (${cao} mức cao). ${top.join('; ')}.`;
+      return tomTatBatThuong(await quetCongTy(db, companyId, homNay, 30, laDemo));
     }
     case 'tim_tra_trung': {
-      const gd = await docGiaoDich(db, companyId, lui(homNay, 60));
-      const ra: KhoanRa[] = gd.filter((x) => chieuTien(x as { type: string; amount: number }) === 'ra').map((x) => ({ id: String(x.id), so_tien: doLonTien(x as { amount: number }), ngay: String(x.transaction_date), ten_nguoi_nhan: (x.counter_account_name ?? x.merchant_name ?? null) as string | null, so_tai_khoan: (x.counter_account_number ?? null) as string | null, noi_dung: (x.payment_reference ?? null) as string | null }));
+      const ra = khoanRaTu(await docGiaoDich(db, companyId, lui(homNay, 60)));
       if (!ra.length) throw new ThieuDuLieu('chưa có khoản chi nào trong sao kê 60 ngày');
       return tomTatTraTrung(timTraTrung(ra));
     }

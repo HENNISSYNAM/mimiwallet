@@ -50,7 +50,7 @@ export function tuSupabase(client: {
 }
 
 /** Các bucket có dữ liệu người dùng/công ty. Thêm bucket mới vào đây khi có (test giữ cho khớp mã). */
-export const BUCKET_DU_LIEU = ['chung-tu', 'tai-lieu', 'secure-documents'] as const;
+export const BUCKET_DU_LIEU = ['chung-tu', 'tai-lieu', 'secure-documents', 'tai-lieu-quy-trinh'] as const;
 
 export const CO_LIST_TOI_DA = 1000;
 const CO_XOA_MOT_LAN = 100;

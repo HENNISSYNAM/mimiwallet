@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-const gia = vi.hoisted(() => ({ xem: vi.fn(), chay: vi.fn(), buoc: vi.fn(), sua: vi.fn(), lai: vi.fn() }));
-vi.mock('@/lib/goiQuyTrinh', () => ({ xemQuyTrinh: gia.xem, chayQuyTrinh: gia.chay, xuLyBuoc: gia.buoc, suaQuyTrinh: gia.sua, thuLaiBuocDoc: gia.lai }));
+const gia = vi.hoisted(() => ({ xem: vi.fn(), chay: vi.fn(), buoc: vi.fn(), sua: vi.fn(), lai: vi.fn(), chat: vi.fn(), url: vi.fn() }));
+vi.mock('@/lib/goiQuyTrinh', () => ({ xemQuyTrinh: gia.xem, chayQuyTrinh: gia.chay, xuLyBuoc: gia.buoc, suaQuyTrinh: gia.sua, thuLaiBuocDoc: gia.lai, nhanTinNhom: gia.chat, urlTaiLieu: gia.url }));
 vi.mock('@/components/sao-ke/NhapSaoKe', () => ({ NhapSaoKe: ({ onXong }: { onXong?: (k: { moi: number; trung: number; hong: number }) => void }) => <button type="button" onClick={() => onXong?.({ moi: 40, trung: 0, hong: 0 })}>chon tep sao ke</button> }));
 
 import NhomChat from './NhomChat';
@@ -43,13 +43,40 @@ describe('nhóm chat của workflow', () => {
 
   it('bản nháp có nút Chốt & chạy; nhắn vào nhóm để sửa quy trình', async () => {
     gia.xem.mockResolvedValue(qt('nhap', []));
-    gia.chay.mockResolvedValue(undefined); gia.sua.mockResolvedValue(undefined);
+    gia.chay.mockResolvedValue(undefined); gia.chat.mockResolvedValue(undefined);
     ve();
     fireEvent.click(await screen.findByRole('button', { name: /Chốt & chạy/ }));
     await waitFor(() => expect(gia.chay).toHaveBeenCalledWith('q1'));
-    fireEvent.change(screen.getByLabelText('Nhắn vào nhóm để sửa quy trình'), { target: { value: 'thêm bước CFO duyệt' } });
+    fireEvent.change(screen.getByLabelText('Nhắn vào nhóm'), { target: { value: 'thêm bước CFO duyệt' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
-    await waitFor(() => expect(gia.sua).toHaveBeenCalledWith('q1', 'thêm bước CFO duyệt'));
+    await waitFor(() => expect(gia.chat).toHaveBeenCalledWith('q1', 'thêm bước CFO duyệt'));
+  });
+
+  it('chat luôn bật ở mọi trạng thái (kể cả đang chạy); gợi ý nhanh gửi đúng câu', async () => {
+    gia.xem.mockResolvedValue(qt('dang_chay', [], { a: { tt: 'xong' }, d: { tt: 'can_nguoi' } }));
+    gia.chat.mockResolvedValue(undefined);
+    ve();
+    const o = (await screen.findByLabelText('Nhắn vào nhóm')) as HTMLTextAreaElement;
+    expect(o.disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Xong được những gì?' }));
+    await waitFor(() => expect(gia.chat).toHaveBeenCalledWith('q1', 'Xong được những gì?'));
+    expect((screen.getByLabelText('Nhắn vào nhóm') as HTMLTextAreaElement).disabled).toBe(false);
+  });
+
+  it('tin của mèo mang chip tài liệu có Tải xuống (nhãn Bản nháp / Dữ liệu mẫu); bấm tải lấy URL ký; panel liệt kê theo bước', async () => {
+    const tep = { id: 'tl1', ten: 'Bảng giao dịch ngân hàng', loai: 'xlsx', kich_thuoc: 20480, ban_nhap: true, du_lieu_mau: true };
+    const q = qt('dang_chay', [{ id: 1, vai: 'mimi', meo: 'doi_soat', noi_dung: 'Đã xong', luc: '2026-12-02T03:00:00Z', tai_lieu: [tep] }], { a: { tt: 'xong' } }) as Record<string, unknown>;
+    q.tai_lieu = [{ ...tep, nut_id: 'a', tom_tat: '', nguon: 'doc_sao_ke', created_at: '2026-12-02T03:00:00Z' }];
+    gia.xem.mockResolvedValue(q);
+    gia.url.mockResolvedValue({ url: 'https://kho.example/ky?token=abc', het_han_giay: 600, ten: 'Bảng giao dịch ngân hàng.xlsx' });
+    ve();
+    const chip = await screen.findByTestId('chip-tai-lieu');
+    expect(chip.textContent).toMatch(/Bảng giao dịch ngân hàng/);
+    expect(chip.textContent).toMatch(/Dữ liệu mẫu/);
+    fireEvent.click(within(chip).getByRole('button', { name: /Tải xuống/ }));
+    await waitFor(() => expect(gia.url).toHaveBeenCalledWith('tl1'));
+    fireEvent.click(screen.getByRole('button', { name: /Tài liệu của quy trình \(1\)/ }));
+    expect((await screen.findByTestId('panel-tai-lieu')).textContent).toMatch(/Khớp 3 bên/);
   });
 
   it('bước đọc kẹt vì thiếu sao kê → thẻ "Cần sao kê của bạn" có nút tải lên; tải xong thì chạy lại các bước đọc', async () => {

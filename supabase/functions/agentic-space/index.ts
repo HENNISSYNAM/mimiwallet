@@ -23,11 +23,16 @@ import { cauHoiAi, docTraLoiAi, LOI_DAN_AI } from "../_shared/space/ai-phan-loai
 import type { CongCuAgent } from "../_shared/space/dong-co.ts";
 import { danhDauXong, docBangViec, docTinViec, huyViec, LoiSpace, taoViecSpace, tiepTucViec } from "../_shared/space/kho.ts";
 import {
-  chayQuyTrinh, doiPhuongAn, dsQuyTrinh, ganEmail, ganKetNoi, LoiQuyTrinh, suaQuyTrinh, suaTay, taoQuyTrinh, THU_VIEN_GON, thuLaiBuocDoc, xemQuyTrinh, xuLyBuoc,
+  chayQuyTrinh, doiPhuongAn, dsQuyTrinh, ganEmail, ganKetNoi, LoiQuyTrinh, nhanTinNhom, suaQuyTrinh, suaTay, taiLieuUrl, taoQuyTrinh, THU_VIEN_GON, thuLaiBuocDoc, xemQuyTrinh, xuLyBuoc, type TaoThucThi,
 } from "../_shared/quy-trinh/kho.ts";
 import type { KetNoi } from "../_shared/quy-trinh/ket-noi.ts";
 import { dsLienHe, guiMeo, tinMeo } from "../_shared/quy-trinh/chat-meo.ts";
 import { taoThucThi, type HoiMoHinh } from "../_shared/quy-trinh/thuc-thi.ts";
+import { luuTaiLieu } from "../_shared/tai-lieu-qt/luu.ts";
+import { taoBaoCaoTongHop } from "../_shared/tai-lieu-qt/tong-hop.ts";
+
+// SheetJS cho Deno: nạp lười (chỉ khi thật sự dựng / gộp tệp xlsx) để các hành động đọc không tốn thời gian khởi động.
+const layXlsx = async () => (await import("../_shared/tai-lieu-qt/xlsx-deno.ts")).xlsx;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -145,7 +150,7 @@ Deno.serve(async (req) => {
     if (authError || !user) return loi("CHUA_DANG_NHAP", "Phiên đăng nhập không hợp lệ.", 401);
 
     const hanhDong = String(body.hanh_dong ?? "");
-    const ghi = ["tao", "tiep_tuc", "xong", "huy", "qt_tao", "qt_sua", "qt_pa", "qt_gan", "qt_chay", "qt_thu_lai", "qt_buoc", "qt_sua_tay", "qt_ket_noi", "meo_gui"].includes(hanhDong);
+    const ghi = ["tao", "tiep_tuc", "xong", "huy", "qt_tao", "qt_sua", "qt_pa", "qt_gan", "qt_chay", "qt_thu_lai", "qt_buoc", "qt_sua_tay", "qt_ket_noi", "meo_gui", "qt_chat"].includes(hanhDong);
     if (!(await duocGoi(db, user.id, ghi
       ? [{ hanh_dong: "space_ghi_phut", cua_so_giay: 60, toi_da: 12 }, { hanh_dong: "space_ghi_gio", cua_so_giay: 3600, toi_da: 200 }]
       : [{ hanh_dong: "space_doc_phut", cua_so_giay: 60, toi_da: 30 }]))) return qua429(corsHeaders);
@@ -155,8 +160,13 @@ Deno.serve(async (req) => {
     const hoiCho = taoHoi(db);
     const hoiDung = taoHoi(db, true); // chỉ dựng / sửa workflow
     // deno-lint-ignore no-explicit-any
-    const thucThiCho = (r: Record<string, any>, kn: Map<string, KetNoi>) =>
-      taoThucThi(db, user.id, String(r.company_id), String(r.cau_goc ?? ""), hoiCho(String(r.company_id)), kn, Deno.env.get("PQC_KYC_PRIVATE_KEY"));
+    const thucThiCho: TaoThucThi = Object.assign((r: Record<string, any>, kn: Map<string, KetNoi>) =>
+      taoThucThi(db, user.id, String(r.company_id), String(r.cau_goc ?? ""), hoiCho(String(r.company_id)), kn, Deno.env.get("PQC_KYC_PRIVATE_KEY"), {
+        quy_trinh_id: String(r.id), tieu_de: String(r.tieu_de ?? ""),
+        luu: async (nutId, d) => await luuTaiLieu(db, { company_id: String(r.company_id), quy_trinh_id: String(r.id) }, nutId, d, await layXlsx()),
+      }),
+    // deno-lint-ignore no-explicit-any
+    { tongHop: async (r: Record<string, any>, l: any, hien: any) => await taoBaoCaoTongHop(db, r, l, hien, await layXlsx()) });
     switch (hanhDong) {
       case "bang": return json(await docBangViec(db, user.id));
       case "tin": return json(await docTinViec(db, user.id, id));
@@ -185,6 +195,9 @@ Deno.serve(async (req) => {
       case "meo_ds": return json({ ds: await dsLienHe(db, user.id, body.company_id) });
       case "meo_tin": return json({ tin: await tinMeo(db, user.id, body.company_id, body.meo) });
       case "meo_gui": return json(await guiMeo(db, user.id, body.company_id, body.meo, body.noi_dung, hoiCho(String(body.company_id ?? "").toLowerCase())));
+      // ── Chat tự do trong nhóm + tải tài liệu (02/12/2026) ──
+      case "qt_chat": return json(await nhanTinNhom(db, user.id, id, body.noi_dung, { thucThi: thucThiCho, emailNguoiTao: user.email ?? null }));
+      case "qt_tai_lieu_url": return json(await taiLieuUrl(db, user.id, body.tai_lieu_id));
       case "qt_sua_tay": await suaTay(db, user.id, id, body); return json({ ok: true });
       case "qt_ket_noi": await ganKetNoi(db, user.id, id, body, Deno.env.get("PQC_KYC_PUBLIC_KEY")); return json({ ok: true });
       case "qt_gan": await ganEmail(db, user.id, id, body.nut_id, body.email); return json({ ok: true });

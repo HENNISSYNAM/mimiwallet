@@ -31,3 +31,6 @@ research/mirofish-seed/seed.json
 
 # Python bytecode (scripts/kho-van-ban)
 __pycache__/
+
+# PDF hướng dẫn cho giám khảo có mật khẩu tài khoản dùng thử: không commit
+docs/techday/nop/huong-dan/HUONG_DAN_SU_DUNG.pdf

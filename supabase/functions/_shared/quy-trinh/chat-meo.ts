@@ -12,6 +12,7 @@ import { laMeo, MEO, TEN_MEO, VIEC_MEO, type LinhVuc, type Meo } from './do-thi.
 import { kienThucChoLoiNhac } from './kien-thuc.ts';
 import { LoiQuyTrinh } from './kho.ts';
 import type { HoiMoHinh } from './thuc-thi.ts';
+import { phanLoaiY, traLoi } from './tro-chuyen.ts';
 
 // deno-lint-ignore no-explicit-any
 type Db = any;
@@ -163,7 +164,12 @@ export async function guiMeo(
   if (e1) throw new Error(`Không gửi được tin: ${e1.message}`);
 
   let tra = LOI_KHONG_MO_HINH;
-  if (hoi) {
+  // Luật cứng: chat KHÔNG phải đường tắt. Hỏi bí mật / bảo duyệt / bảo chuyển tiền, nộp, gửi, xoá → trả lời cố định, không gọi mô hình.
+  const y = phanLoaiY(nd);
+  const an = ['bi_mat', 'lenh_duyet', 'nguy_hiem'].includes(y.y);
+  if (an) {
+    tra = traLoi({ ...y, meo: m }, nd, { tieu_de: '', trang_thai: 'nhap', hien: { nut: [], canh: [] }, lan: null, tai_lieu: [], sua_cho: [], la_demo: false }).noi.slice(0, 600);
+  } else if (hoi) {
     try {
       const lichSu = gan.slice(-8).map((t) => `${t.vai === 'nguoi' ? 'Người' : TEN_MEO[m]}: ${lamSachRao(String(t.noi_dung)).slice(0, 200)}`).join('\n');
       const r = await hoi(loiNhacMeo(m),

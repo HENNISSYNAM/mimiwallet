@@ -5,7 +5,7 @@
  */
 import { docThanhVien } from '../van-phong/danh-muc.ts';
 import {
-  apPhuongAn, chuanHoa, demBuoc, laEmail, MAU, nhanLinhVuc, PHUONG_AN, taiNguyenCan, TEN_LINH_VUC, viPhamLuat,
+  apPhuongAn, chuanHoa, demBuoc, laEmail, MAU, nhanLinhVuc, PHUONG_AN, taiNguyenCan, TEN_LINH_VUC, thuTu, viPhamLuat,
   type DoThi, type GanTaiNguyen, type LinhVuc, type PhuongAn,
 } from './do-thi.ts';
 import { cauDung, cauSua, docKetQuaDung, docKetQuaSua, LOI_NHAC_DUNG, LOI_NHAC_SUA } from './loi-nhac.ts';
@@ -20,6 +20,9 @@ import { ketThuc, sauBuoc, sauNguoi, type DongNghiep } from './dong-nghiep.ts';
 import { docKetNoi, luuKetNoi, type KetNoi } from './ket-noi.ts';
 import type { HoiMoHinh } from './thuc-thi.ts';
 import { KIEN_THUC, kienThucChoLoiNhac, kiemChuan } from './kien-thuc.ts';
+import { phanLoaiY, traLoi, type BoiCanhChat, type TaiLieuTom } from './tro-chuyen.ts';
+import { dsTaiLieu, urlTai } from '../tai-lieu-qt/luu.ts';
+import type { TaiLieuRef } from '../tai-lieu-qt/kieu.ts';
 
 // deno-lint-ignore no-explicit-any
 type Db = any;
@@ -46,8 +49,11 @@ async function docRow(db: Db, userId: string, id: string): Promise<{ r: Row; ten
 const hienCua = (r: Row, pa: PhuongAn, kn: Map<string, KetNoi>) =>
   apPhuongAn(chuanHoa(r.do_thi), pa, { daKetNoi: new Set(kn.keys()), linhVuc: r.linh_vuc as LinhVuc });
 
-const ghiTin = async (db: Db, r: Row, vai: 'nguoi' | 'mimi', noi_dung: string, meo?: string, phan_ung?: { meo: string; emoji: string }[]) => {
-  const { error } = await db.from('tin_quy_trinh').insert({ quy_trinh_id: r.id, company_id: r.company_id, vai, noi_dung: noi_dung.slice(0, 1200), ...(meo ? { meo } : {}), ...(phan_ung?.length ? { phan_ung } : {}) });
+/** Tệp đính vào tin chat: chỉ phần để hiện chip và tải (không mang số liệu). */
+const chipTep = (ds?: readonly (TaiLieuRef | TaiLieuTom)[]) => (ds ?? []).slice(0, 12).map((d) => ({ id: d.id, ten: d.ten, loai: d.loai, kich_thuoc: d.kich_thuoc, ban_nhap: d.ban_nhap, du_lieu_mau: d.du_lieu_mau }));
+
+const ghiTin = async (db: Db, r: Row, vai: 'nguoi' | 'mimi', noi_dung: string, meo?: string, phan_ung?: { meo: string; emoji: string }[], tai_lieu?: readonly (TaiLieuRef | TaiLieuTom)[]) => {
+  const { error } = await db.from('tin_quy_trinh').insert({ quy_trinh_id: r.id, company_id: r.company_id, vai, noi_dung: noi_dung.slice(0, 1200), ...(meo ? { meo } : {}), ...(phan_ung?.length ? { phan_ung } : {}), ...(tai_lieu?.length ? { tai_lieu: chipTep(tai_lieu) } : {}) });
   if (error) throw new Error(`Không ghi được tin: ${error.message}`);
 };
 
@@ -146,6 +152,11 @@ export async function suaQuyTrinh(db: Db, userId: string, id: string, loiTho: un
   const { r } = await docRow(db, userId, id);
   const reset = choSua(r);
   await ghiTin(db, r, 'nguoi', loi);
+  await apDungSua(db, r, reset, loi, hoi);
+}
+
+/** Phần áp dụng một yêu cầu sửa (tin của người đã được ghi trước đó). Nói rõ lý do khi không sửa được. */
+async function apDungSua(db: Db, r: Row, reset: Row, loi: string, hoi?: HoiMoHinh): Promise<void> {
   // Có mô hình thì hỏi trước; không có / không trả lời / trả sai khuôn thì sửa bằng luật ("bỏ …", "thêm …") và NÓI RÕ LÝ DO.
   let kq: ReturnType<typeof docKetQuaSua> = null;
   let lyDo = hoi ? '' : 'chưa có mô hình AI cho công ty này';
@@ -223,29 +234,65 @@ async function luuLanChay(db: Db, r: Row, l: LanChay, kn: Map<string, KetNoi>) {
  * Nhóm chat của workflow (kiểu Zalo): mèo nào làm xong việc thì tự lên tiếng trong nhóm; bước bị chặn thì báo; đến lượt
  * người thì Mèo Thư ký nhắc. Chỉ báo CHUYỂN TRẠNG THÁI so với lần trước, nên bấm lại không lặp tin.
  */
-export async function baoTienDo(db: Db, r: Row, truoc: LanChay | null, sau: LanChay, hien: ReturnType<typeof apPhuongAn>): Promise<void> {
-  const tin: { meo: string; noi: string; dn?: DongNghiep }[] = [];
+export async function baoTienDo(db: Db, r: Row, truoc: LanChay | null, sau: LanChay, hien: ReturnType<typeof apPhuongAn>, tongHop?: TongHopFn): Promise<void> {
+  const tin: { meo: string; noi: string; dn?: DongNghiep; tl?: readonly TaiLieuRef[] }[] = [];
   for (const n of hien.nut) {
     if (n.loai === 'kich_hoat') continue;
     const b = sau.buoc[n.id];
     if (!b || truoc?.buoc[n.id]?.tt === b.tt) continue;
     const meo = n.meo ?? 'thu_ky';
-    if (b.tt === 'xong' && b.ai_lam === 'agent') tin.push({ meo, noi: `✓ ${n.ten}${b.ket_qua ? ` — ${b.ket_qua}` : ''}`, dn: sauBuoc(hien, n, 'xong') });
+    if (b.tt === 'xong' && b.ai_lam === 'agent') tin.push({ meo, noi: `✓ ${n.ten}${b.ket_qua ? ` — ${b.ket_qua}` : ''}`, dn: sauBuoc(hien, n, 'xong'), tl: b.tai_lieu });
     else if (b.tt === 'chan') tin.push({ meo, noi: `⚠ ${n.ten}: ${b.ket_qua ?? 'đang bị chặn'}`, dn: sauBuoc(hien, n, 'chan') });
-    else if (b.tt === 'can_nguoi') tin.push({ meo: 'thu_ky', noi: `Đến lượt ${n.vai_tro ? `anh/chị (${n.vai_tro})` : 'người phụ trách'}: "${n.ten}"${n.loai === 'duyet' ? ' — cần duyệt' : ''}.` });
+    else if (b.tt === 'can_nguoi') {
+      // Bước NGƯỜI nhận tài liệu hỗ trợ của các bước trước và được nói rõ người phải tự làm (MIMI không làm thay).
+      const hoTro = tepCuaTienBoi(hien, sau, n.id);
+      tin.push({ meo: 'thu_ky', tl: hoTro, noi: `Đến lượt ${n.vai_tro ? `anh/chị (${n.vai_tro})` : 'người phụ trách'}: "${n.ten}"${n.loai === 'duyet' ? ' — cần duyệt' : ''}.${hoTro.length ? ` Tài liệu hỗ trợ đã chuẩn bị: ${hoTro.slice(0, 5).map((d) => d.ten).join('; ')}${hoTro.length > 5 ? '…' : ''}. Anh/chị tự làm bước này, MIMI không làm thay.` : ''}` });
+    }
   }
   for (const t of tin) {
-    await ghiTin(db, r, 'mimi', t.noi, t.meo, t.dn?.phan_ung);
+    await ghiTin(db, r, 'mimi', t.noi, t.meo, t.dn?.phan_ung, t.tl);
     if (t.dn?.tra) await ghiTin(db, r, 'mimi', t.dn.tra.noi, t.dn.tra.meo);
   }
   // Cả quy trình vừa xong (lần trước chưa xong) → ăn mừng.
   if (trangThai(hien, sau) === 'xong' && (!truoc || trangThai(hien, truoc) !== 'xong')) {
     const kt = ketThuc(hien);
     if (kt.tra) await ghiTin(db, r, 'mimi', kt.tra.noi, kt.tra.meo, kt.phan_ung);
+    await baoBoTaiLieu(db, r, sau, hien, tongHop);
   }
 }
 
-export type TaoThucThi = (r: Row, kn: Map<string, KetNoi>) => ThucThi;
+/** Mọi tài liệu các bước agent đã tạo, theo thứ tự chạy của đồ thị. */
+export function moiTep(hien: ReturnType<typeof apPhuongAn>, l: LanChay): TaiLieuRef[] {
+  return thuTu(hien).flatMap((id) => l.buoc[id]?.tai_lieu ?? []);
+}
+
+/** Tệp của các bước đứng TRƯỚC `nutId` (theo cạnh) — thứ người làm bước đó dùng để hỗ trợ. */
+function tepCuaTienBoi(hien: ReturnType<typeof apPhuongAn>, l: LanChay, nutId: string): TaiLieuRef[] {
+  const truoc = new Set<string>();
+  const dem = [nutId];
+  while (dem.length) { const x = dem.pop()!; for (const c of hien.canh) if (c.den === x && !truoc.has(c.tu)) { truoc.add(c.tu); dem.push(c.tu); } }
+  return thuTu(hien).filter((id) => truoc.has(id)).flatMap((id) => l.buoc[id]?.tai_lieu ?? []);
+}
+
+/** Cả quy trình xong: tạo "Báo cáo tổng hợp đầu cuối" và Mèo Thư ký báo kèm danh sách tệp. Lỗi tạo báo cáo thì nói thật, vẫn kèm các tệp đã có. */
+async function baoBoTaiLieu(db: Db, r: Row, l: LanChay, hien: ReturnType<typeof apPhuongAn>, tongHop?: TongHopFn): Promise<void> {
+  const ds = moiTep(hien, l);
+  let tong: TaiLieuRef | null = null, loiTong = '';
+  if (tongHop && (ds.length || hien.nut.some((n) => n.lam === 'agent'))) {
+    try { tong = await tongHop(r, l, hien); } catch (e) { loiTong = e instanceof Error ? e.message.slice(0, 160) : 'lỗi không rõ'; }
+  }
+  const tatCa = tong ? [...ds, tong] : ds;
+  if (!tatCa.length && !loiTong) return;
+  await ghiTin(db, r, 'mimi',
+    `Bộ tài liệu của quy trình (${tatCa.length} tệp, đều là bản nháp — nộp, gửi, chuyển tiền vẫn do người làm): ${tatCa.slice(0, 10).map((d) => d.ten).join('; ')}${tatCa.length > 10 ? '…' : ''}.${loiTong ? ` ⚠ Chưa tạo được báo cáo tổng hợp: ${loiTong}.` : ''}`,
+    'thu_ky', undefined, tatCa);
+}
+
+/** Tạo báo cáo tổng hợp đầu cuối khi xong cả quy trình (nơi gọi cấp: cần Storage + SheetJS). */
+export type TongHopFn = (r: Row, l: LanChay, hien: ReturnType<typeof apPhuongAn>) => Promise<TaiLieuRef>;
+
+/** Tạo bộ thực thi cho một workflow; `tongHop` (tuỳ chọn) tạo báo cáo tổng hợp khi xong cả quy trình. */
+export type TaoThucThi = ((r: Row, kn: Map<string, KetNoi>) => ThucThi) & { tongHop?: TongHopFn };
 
 /** Chốt & chạy (hoặc chạy lại sau khi xong / dừng). Bước người chưa gán Gmail → gán người tạo. */
 export async function chayQuyTrinh(db: Db, userId: string, id: string, emailNguoiTao: string | null, thucThi: TaoThucThi): Promise<void> {
@@ -260,7 +307,7 @@ export async function chayQuyTrinh(db: Db, userId: string, id: string, emailNguo
   const l = await diTiep(hien, lanChayMoi(hien, new Date().toISOString()), thucThi(r, kn));
   await capNhat(db, r.id, { tai_nguyen: tn });
   await luuLanChay(db, { ...r, tai_nguyen: tn }, l, kn);
-  await baoTienDo(db, r, null, l, hien);
+  await baoTienDo(db, r, null, l, hien, thucThi.tongHop);
 }
 
 /**
@@ -276,7 +323,7 @@ export async function thuLaiBuocDoc(db: Db, userId: string, id: string, thucThi:
   const l0: LanChay = { ...r.lan_chay, buoc: Object.fromEntries(Object.entries(r.lan_chay.buoc as Record<string, { tt: string }>).map(([k, v]) => [k, dsDoc.has(k) && (v.tt === 'chan' || v.tt === 'xong') ? { tt: 'cho' } : v])) } as LanChay;
   const l = await diTiep(hien, l0, thucThi(r, kn));
   await luuLanChay(db, r, l, kn);
-  await baoTienDo(db, r, l0, l, hien);
+  await baoTienDo(db, r, l0, l, hien, thucThi.tongHop);
 }
 
 export async function xuLyBuoc(db: Db, userId: string, id: string, nutId: unknown, quyet: unknown, ghiChu: unknown, thucThi: TaoThucThi): Promise<void> {
@@ -297,7 +344,7 @@ export async function xuLyBuoc(db: Db, userId: string, id: string, nutId: unknow
   const ghi = ghiChu == null || String(ghiChu).trim() === '' ? '' : ` — ${String(ghiChu).slice(0, 200)}`;
   await ghiTin(db, r, 'nguoi', `${q === 'duyet' ? '✓ Đã duyệt' : q === 'tu_choi' ? '↩ Cần sửa' : '✓ Đã làm xong'}: ${nut?.ten ?? 'bước'}${ghi}`, undefined, dn.phan_ung);
   if (dn.tra) await ghiTin(db, r, 'mimi', dn.tra.noi, dn.tra.meo);
-  await baoTienDo(db, r, r.lan_chay, l, hien);
+  await baoTienDo(db, r, r.lan_chay, l, hien, thucThi.tongHop);
 }
 
 // ── Đọc ─────────────────────────────────────────────────────────────────────
@@ -328,7 +375,7 @@ export async function xemQuyTrinh(db: Db, userId: string, id: string): Promise<R
   const goc = chuanHoa(r.do_thi);
   const hien = hienCua(r, r.phuong_an, kn);
   const [{ data: tin, error: e1 }, { data: lich, error: e2 }] = await Promise.all([
-    db.from('tin_quy_trinh').select('id, vai, noi_dung, luc, meo, phan_ung').eq('quy_trinh_id', r.id).order('id', { ascending: true }).limit(300),
+    db.from('tin_quy_trinh').select('id, vai, noi_dung, luc, meo, phan_ung, tai_lieu').eq('quy_trinh_id', r.id).order('id', { ascending: true }).limit(300),
     db.from('lan_chay_quy_trinh').select('phuong_an, trang_thai, bat_dau, ket_thuc, hieu_suat').eq('quy_trinh_id', r.id).order('ket_thuc', { ascending: false }).limit(30),
   ]);
   if (e1 || e2) throw new Error(`Không đọc được workflow: ${(e1 ?? e2).message}`);
@@ -346,9 +393,84 @@ export async function xemQuyTrinh(db: Db, userId: string, id: string): Promise<R
     chuan: kiemChuan(hien, r.linh_vuc as LinhVuc),
     kien_thuc: KIEN_THUC[r.linh_vuc as LinhVuc]?.chuan ?? [],
     lich_su: lich ?? [], tin: tin ?? [],
+    tai_lieu: await dsTaiLieu(db, r.id), sua_cho: Array.isArray(r.sua_cho) ? r.sua_cho : [],
     ky_thuat: nguonKyThuat(THU_VIEN.find((m) => m.tieu_de === r.tieu_de)?.khoa, String(r.linh_vuc)),
     _goc_so_buoc: goc.nut.length,
   };
 }
 
 export const THU_VIEN_GON = THU_VIEN.map((m) => ({ khoa: m.khoa, linh_vuc: m.linh_vuc, tieu_de: m.tieu_de, mo_ta: m.mo_ta, khung: m.khung, so_buoc: m.do_thi.nut.length - 1 }));
+
+// ── Chat tự do trong nhóm (02/12/2026) ──────────────────────────────────────
+
+export const TOI_DA_TIN_NHOM = 1000;
+
+/**
+ * Người nhắn bình thường trong nhóm. Tin LUÔN được lưu và hiện (không nuốt, không 409). Phân loại ý định bằng luật (`tro-chuyen.ts`):
+ *   hỏi / xã giao → mèo trả lời bằng dữ liệu thật (trạng thái bước, tài liệu…);
+ *   sửa workflow → áp ngay khi không chạy; đang chạy thì GHI LẠI đề xuất, áp sau khi người nhắn "áp dụng sửa";
+ *   chạy lại → làm thật (như bấm nút); duyệt / chuyển tiền / nộp / gửi / xoá bằng lời → KHÔNG làm, chỉ đúng nút / bước người.
+ */
+export async function nhanTinNhom(db: Db, userId: string, id: string, tho: unknown, o: { hoi?: HoiMoHinh; thucThi?: TaoThucThi; emailNguoiTao?: string | null } = {}): Promise<{ y: string }> {
+  const tin = String(tho ?? '').replace(/\s+/g, ' ').trim();
+  if (tin.length < 1 || tin.length > TOI_DA_TIN_NHOM) throw new LoiQuyTrinh(400, 'THAM_SO', `Tin nhắn dài 1–${TOI_DA_TIN_NHOM} ký tự.`);
+  const { r } = await docRow(db, userId, id);
+  await ghiTin(db, r, 'nguoi', tin); // lưu trước: dù sau đó lỗi gì, tin của người vẫn còn
+  const k = phanLoaiY(tin);
+  const mimi = (meo: string, noi: string, tl?: readonly TaiLieuTom[]) => ghiTin(db, r, 'mimi', noi, meo, undefined, tl);
+  try {
+    if (k.y === 'sua') {
+      if (r.trang_thai === 'dang_chay') {
+        const cho = [...(Array.isArray(r.sua_cho) ? r.sua_cho : []).map(String), tin].slice(-5);
+        await capNhat(db, r.id, { sua_cho: cho });
+        await mimi(k.meo ?? 'thu_ky', `Quy trình đang chạy nên em chưa sửa ngay (đổi giữa chừng dễ làm hỏng lượt chạy). Em đã ghi lại đề xuất: "${tin.slice(0, 160)}" (đang chờ ${cho.length}). Chạy xong anh/chị nhắn "áp dụng sửa" là em áp.`);
+      } else await apDungSua(db, r, choSua(r), tin, o.hoi);
+      return { y: k.y };
+    }
+    if (k.y === 'ap_dung_sua') {
+      const cho = (Array.isArray(r.sua_cho) ? r.sua_cho : []).map(String);
+      if (r.trang_thai === 'dang_chay') await mimi('thu_ky', 'Quy trình vẫn đang chạy ạ — chạy xong anh/chị nhắn lại "áp dụng sửa", em áp ngay.');
+      else if (!cho.length) await mimi('thu_ky', 'Hiện chưa có đề xuất sửa nào đang chờ ạ.');
+      else {
+        await capNhat(db, r.id, { sua_cho: [] });
+        for (const loi of cho) { const { r: moi } = await docRow(db, userId, id); await apDungSua(db, moi, choSua(moi), loi, o.hoi); }
+      }
+      return { y: k.y };
+    }
+    if (k.y === 'lenh_chay') {
+      if (!o.thucThi) await mimi('thu_ky', 'Anh/chị bấm nút "Chạy lại" ở đầu nhóm là em chạy ngay ạ.');
+      else if (r.trang_thai === 'dang_chay') {
+        const co = Object.values((r.lan_chay?.buoc ?? {}) as Record<string, { tt: string }>).some((b) => b.tt === 'chan');
+        if (co) { await mimi('thu_ky', 'Em thử lại các bước đang kẹt ngay ạ.'); await thuLaiBuocDoc(db, userId, id, o.thucThi); }
+        else await mimi('thu_ky', 'Quy trình đang chạy rồi ạ — em báo ngay khi có bước xong hoặc tới lượt anh/chị.');
+      } else { await mimi('thu_ky', r.trang_thai === 'nhap' ? 'Em chạy ngay ạ.' : 'Em chạy lại từ đầu ngay ạ.'); await chayQuyTrinh(db, userId, id, o.emailNguoiTao ?? null, o.thucThi); }
+      return { y: k.y };
+    }
+    const kn = await docKetNoi(db, String(r.company_id));
+    const hien = hienCua(r, r.phuong_an, kn);
+    const tl = await dsTaiLieu(db, r.id).catch(() => []);
+    const bc: BoiCanhChat = {
+      tieu_de: String(r.tieu_de), trang_thai: r.trang_thai, hien, lan: r.trang_thai === 'nhap' ? null : r.lan_chay ?? null,
+      tai_lieu: tl as TaiLieuTom[], sua_cho: Array.isArray(r.sua_cho) ? r.sua_cho : [], la_demo: tl.some((d: Row) => d.du_lieu_mau === true),
+    };
+    const t = traLoi(k, tin, bc);
+    await mimi(t.meo, t.noi, t.tai_lieu);
+  } catch (e) {
+    // Chat không bao giờ ném lỗi đỏ: nói thật điều gì chưa làm được, tin của người đã lưu.
+    const noi = e instanceof LoiQuyTrinh ? e.message : 'Em chưa làm được việc này lúc này ạ. Anh/chị thử lại sau ít phút, hoặc bấm nút tương ứng ở đầu nhóm.';
+    if (!(e instanceof LoiQuyTrinh)) console.error('nhanTinNhom:', e instanceof Error ? e.message : String(e));
+    await ghiTin(db, r, 'mimi', noi, 'thu_ky');
+  }
+  return { y: k.y };
+}
+
+/** URL tải có hạn ngắn của một tài liệu — chỉ khi người gọi làm sổ cho công ty đó. */
+export async function taiLieuUrl(db: Db, userId: string, tlId: unknown): Promise<{ url: string; het_han_giay: number; ten: string }> {
+  const id = String(tlId ?? '');
+  if (!UUID_RE.test(id)) throw new LoiQuyTrinh(400, 'THAM_SO', 'id tài liệu không hợp lệ.');
+  const k = await khach(db, userId);
+  const { data, error } = await db.from('tai_lieu_quy_trinh').select('id, company_id, duong_dan, ten, loai').eq('id', id).maybeSingle();
+  if (error) throw new Error(`Không đọc được tài liệu: ${error.message}`);
+  if (!data || !k.has(String(data.company_id))) throw new LoiQuyTrinh(404, 'KHONG_THAY', 'Không thấy tài liệu này.');
+  return { ...(await urlTai(db, data as { duong_dan: string; ten: string; loai: string })), ten: `${data.ten}.${data.loai}` };
+}
